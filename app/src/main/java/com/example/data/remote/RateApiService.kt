@@ -1,0 +1,45 @@
+package com.example.data.remote
+
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Retrofit
+import retrofit2.converter.moshi.MoshiConverterFactory
+import retrofit2.http.GET
+import java.util.concurrent.TimeUnit
+
+interface RateApiService {
+    @GET("v1/dolares/oficial")
+    suspend fun getDolarOficial(): DolarApiResponse
+
+    @GET("v1/euros/oficial")
+    suspend fun getEuroOficial(): DolarApiResponse
+
+    @GET("v1/dolares/paralelo")
+    suspend fun getDolarParalelo(): DolarApiResponse
+
+    @GET("https://api.yadio.io/rate/VES/USD")
+    suspend fun getYadioRate(): YadioRateResponse
+
+    companion object {
+        private const val BASE_URL = "https://ve.dolarapi.com/"
+
+        fun create(): RateApiService {
+            val logging = HttpLoggingInterceptor().apply {
+                level = HttpLoggingInterceptor.Level.BASIC
+            }
+
+            val client = OkHttpClient.Builder()
+                .connectTimeout(8, TimeUnit.SECONDS)
+                .readTimeout(8, TimeUnit.SECONDS)
+                .addInterceptor(logging)
+                .build()
+
+            return Retrofit.Builder()
+                .baseUrl(BASE_URL)
+                .client(client)
+                .addConverterFactory(MoshiConverterFactory.create())
+                .build()
+                .create(RateApiService::class.java)
+        }
+    }
+}
