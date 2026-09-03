@@ -1,0 +1,6 @@
+{
+  "name": "Monitor BCV",
+  "description": "Consulta de tasas oficiales BCV (Dólar, Euro) y Cripto USDT (Binance, OKX) con gráficos interactivos, alertas de precio y convertidor offline.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
