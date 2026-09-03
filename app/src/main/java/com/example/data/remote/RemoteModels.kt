@@ -39,3 +39,14 @@ data class YadioRateResponse(
     @Json(name = "price") val price: Double? = null,
     @Json(name = "timestamp") val timestamp: Long? = null
 )
+
+@JsonClass(generateAdapter = true)
+data class HistoricoRateDto(
+    @Json(name = "fecha") val fecha: String? = null,
+    @Json(name = "promedio") val promedio: Double? = null,
+    @Json(name = "fuente") val fuente: String? = null,
+    @Json(name = "moneda") val moneda: String? = null,
+    @Json(name = "compra") val compra: Double? = null,
+    @Json(name = "venta") val venta: Double? = null
+)
+

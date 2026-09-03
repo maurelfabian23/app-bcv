@@ -144,30 +144,29 @@ class NotificationPreferences(private val context: Context) {
             initialValue = defaultSettings
         )
 
-    fun loadSettings(): List<RateNotificationSetting> {
-        val current = settingsFlow.value
-        return if (current.isNotEmpty()) {
-            current
-        } else {
-            runBlocking(Dispatchers.IO) {
-                try {
-                    val prefs = context.dataStore.data.first()
-                    defaultSettings.map { default ->
-                        RateNotificationSetting(
-                            currencyId = default.currencyId,
-                            currencyName = default.currencyName,
-                            symbol = default.symbol,
-                            isEnabled = prefs[keyEnabled(default.currencyId)] ?: default.isEnabled,
-                            notifyOnRise = prefs[keyNotifyRise(default.currencyId)] ?: default.notifyOnRise,
-                            notifyOnFall = prefs[keyNotifyFall(default.currencyId)] ?: default.notifyOnFall,
-                            minPercentThreshold = prefs[keyThreshold(default.currencyId)] ?: default.minPercentThreshold,
-                            lastNotifiedPrice = prefs[keyLastPrice(default.currencyId)] ?: default.lastNotifiedPrice
-                        )
-                    }
-                } catch (_: Exception) {
-                    defaultSettings
-                }
+    suspend fun getSettingsSuspend(): List<RateNotificationSetting> {
+        return try {
+            val prefs = context.dataStore.data.first()
+            defaultSettings.map { default ->
+                RateNotificationSetting(
+                    currencyId = default.currencyId,
+                    currencyName = default.currencyName,
+                    symbol = default.symbol,
+                    isEnabled = prefs[keyEnabled(default.currencyId)] ?: default.isEnabled,
+                    notifyOnRise = prefs[keyNotifyRise(default.currencyId)] ?: default.notifyOnRise,
+                    notifyOnFall = prefs[keyNotifyFall(default.currencyId)] ?: default.notifyOnFall,
+                    minPercentThreshold = prefs[keyThreshold(default.currencyId)] ?: default.minPercentThreshold,
+                    lastNotifiedPrice = prefs[keyLastPrice(default.currencyId)] ?: default.lastNotifiedPrice
+                )
             }
+        } catch (_: Exception) {
+            defaultSettings
+        }
+    }
+
+    fun loadSettings(): List<RateNotificationSetting> {
+        return runBlocking(Dispatchers.IO) {
+            getSettingsSuspend()
         }
     }
 
@@ -183,11 +182,15 @@ class NotificationPreferences(private val context: Context) {
         }
     }
 
+    suspend fun updateLastNotifiedPriceSuspend(currencyId: String, price: Double) {
+        context.dataStore.edit { prefs ->
+            prefs[keyLastPrice(currencyId)] = price
+        }
+    }
+
     fun updateLastNotifiedPrice(currencyId: String, price: Double) {
         scope.launch {
-            context.dataStore.edit { prefs ->
-                prefs[keyLastPrice(currencyId)] = price
-            }
+            updateLastNotifiedPriceSuspend(currencyId, price)
         }
     }
 }

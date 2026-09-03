@@ -12,6 +12,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.example.MainActivity
+import com.example.R
 import com.example.data.local.AlertDirection
 import com.example.data.local.AlertEntity
 import java.util.Locale
@@ -102,11 +103,13 @@ class NotificationHelper(private val context: Context) {
         val content = "Precio anterior: ${String.format(Locale.US, "%.2f", oldPrice)} VES ($sign${String.format(Locale.US, "%.2f", percentChange)}%)"
 
         val notification = NotificationCompat.Builder(context, CHANNEL_RATE_CHANGES)
-            .setSmallIcon(android.R.drawable.ic_popup_sync)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(content)
             .setStyle(NotificationCompat.BigTextStyle().bigText("$title\n$content\nConsulta la app para más detalles y conversión."))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setAutoCancel(true)
             .setContentIntent(getPendingIntent())
             .build()
@@ -114,8 +117,8 @@ class NotificationHelper(private val context: Context) {
         val notificationId = currencyId.hashCode()
         try {
             NotificationManagerCompat.from(context).notify(notificationId, notification)
-        } catch (e: SecurityException) {
-            // Permission denied or revoked
+        } catch (e: Exception) {
+            // Notification failed or permission revoked
         }
     }
 
@@ -131,11 +134,13 @@ class NotificationHelper(private val context: Context) {
         val content = "${alert.currencyName} $verb tu objetivo de ${String.format(Locale.US, "%.2f", alert.targetPrice)} VES. Precio actual: ${String.format(Locale.US, "%.2f", currentPrice)} VES."
 
         val notification = NotificationCompat.Builder(context, CHANNEL_TARGET_ALERTS)
-            .setSmallIcon(android.R.drawable.ic_dialog_alert)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(content)
             .setStyle(NotificationCompat.BigTextStyle().bigText("$content\n${if (alert.note.isNotEmpty()) "Nota: " + alert.note else ""}"))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setAutoCancel(true)
             .setContentIntent(getPendingIntent())
             .build()
@@ -143,8 +148,8 @@ class NotificationHelper(private val context: Context) {
         val notificationId = (alert.id + 1000).toInt()
         try {
             NotificationManagerCompat.from(context).notify(notificationId, notification)
-        } catch (e: SecurityException) {
-            // Permission denied
+        } catch (e: Exception) {
+            // Notification failed or permission revoked
         }
     }
 
@@ -158,18 +163,20 @@ class NotificationHelper(private val context: Context) {
         val content = "Las notificaciones automáticas están funcionando correctamente para $currencyName."
 
         val notification = NotificationCompat.Builder(context, CHANNEL_RATE_CHANGES)
-            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(content)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setAutoCancel(true)
             .setContentIntent(getPendingIntent())
             .build()
 
         try {
             NotificationManagerCompat.from(context).notify(9999, notification)
-        } catch (e: SecurityException) {
-            // Permission denied
+        } catch (e: Exception) {
+            // Notification failed or permission revoked
         }
     }
 }

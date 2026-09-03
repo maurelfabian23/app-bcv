@@ -41,4 +41,17 @@ interface RateDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertHistoryRate(history: HistoricalRateEntity)
+
+    @Query("DELETE FROM historical_rates WHERE currencyId = :currencyId AND dateFormatted = :dateFormatted")
+    suspend fun deleteHistoryByDate(currencyId: String, dateFormatted: String)
+
+    @Query("DELETE FROM historical_rates WHERE currencyId IN ('USD_BCV', 'EUR_BCV') AND priceVes < 200.0")
+    suspend fun deleteOutdatedHistory()
+
+    @Query("DELETE FROM historical_rates WHERE id NOT IN (SELECT MAX(id) FROM historical_rates GROUP BY currencyId, dateFormatted)")
+    suspend fun deduplicateHistory()
+
+    @Query("DELETE FROM historical_rates WHERE currencyId = :currencyId")
+    suspend fun clearHistoryForCurrency(currencyId: String)
 }
+
