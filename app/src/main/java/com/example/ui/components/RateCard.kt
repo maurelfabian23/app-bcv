@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -78,16 +79,14 @@ fun RateCard(
     if (isHero) {
         // Editorial Hero Spotlight Card
         Card(
+            onClick = onClick,
             modifier = modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(28.dp))
-                .clickable { onClick() }
                 .testTag("rate_card_${rate.currencyId.lowercase()}"),
             shape = RoundedCornerShape(28.dp),
             colors = CardDefaults.cardColors(
                 containerColor = EditorialIceBlue
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+            )
         ) {
             Column(
                 modifier = Modifier
@@ -271,21 +270,15 @@ fun RateCard(
     } else {
         // Standard Editorial Card
         Card(
+            onClick = onClick,
             modifier = modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .clickable { onClick() }
                 .testTag("rate_card_${rate.currencyId.lowercase()}"),
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surface
             ),
-            border = CardDefaults.outlinedCardBorder().copy(
-                brush = androidx.compose.ui.graphics.SolidColor(
-                    MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
-                )
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
         ) {
             Column(
                 modifier = Modifier
