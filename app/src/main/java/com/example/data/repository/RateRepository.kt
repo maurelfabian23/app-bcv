@@ -10,6 +10,8 @@ import com.example.data.notifications.NotificationHelper
 import com.example.data.notifications.NotificationPreferences
 import com.example.data.remote.RateApiService
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
@@ -163,37 +165,24 @@ class RateRepository(
     suspend fun refreshRates(): Result<List<RateEntity>> = withContext(Dispatchers.IO) {
         try {
             val now = System.currentTimeMillis()
-            var usdPrice = 0.0
-            var eurPrice = 0.0
-            var paraleloPrice = 0.0
-            var yadioRate = 0.0
+            // Execute remote API calls concurrently to minimize latency
+            val (usdPrice, eurPrice, paraleloPrice, yadioRate) = coroutineScope {
+                val usdDeferred = async { runCatching { apiService.getDolarOficial() }.getOrNull() }
+                val eurDeferred = async { runCatching { apiService.getEuroOficial() }.getOrNull() }
+                val yadioDeferred = async { runCatching { apiService.getYadioRate() }.getOrNull() }
+                val parDeferred = async { runCatching { apiService.getDolarParalelo() }.getOrNull() }
 
-            try {
-                val usdResponse = apiService.getDolarOficial()
-                usdPrice = usdResponse.promedio ?: usdResponse.precio ?: 0.0
-            } catch (e: Exception) {
-                // Use cached / baseline
-            }
+                val usdResp = usdDeferred.await()
+                val eurResp = eurDeferred.await()
+                val yadioResp = yadioDeferred.await()
+                val parResp = parDeferred.await()
 
-            try {
-                val eurResponse = apiService.getEuroOficial()
-                eurPrice = eurResponse.promedio ?: eurResponse.precio ?: 0.0
-            } catch (e: Exception) {
-                // Use cached / baseline
-            }
+                val uPrice = usdResp?.promedio ?: usdResp?.precio ?: 0.0
+                val ePrice = eurResp?.promedio ?: eurResp?.precio ?: 0.0
+                val yRate = yadioResp?.rate ?: yadioResp?.usd ?: yadioResp?.price ?: 0.0
+                val pPrice = parResp?.promedio ?: parResp?.precio ?: 0.0
 
-            try {
-                val yadioResp = apiService.getYadioRate()
-                yadioRate = yadioResp.rate ?: yadioResp.usd ?: yadioResp.price ?: 0.0
-            } catch (e: Exception) {
-                // Fallback to other endpoints
-            }
-
-            try {
-                val parResponse = apiService.getDolarParalelo()
-                paraleloPrice = parResponse.promedio ?: parResponse.precio ?: 0.0
-            } catch (e: Exception) {
-                // Ignore
+                listOf(uPrice, ePrice, pPrice, yRate)
             }
 
             val currentRates = rateDao.getAllRatesList().associateBy { it.currencyId }

@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -84,18 +85,14 @@ fun RatesDashboardScreen(
     val triggeredAlerts = remember(alerts) { alerts.filter { it.isTriggered } }
 
     val infiniteTransition = rememberInfiniteTransition(label = "refresh_spin")
-    val rotation by if (isRefreshing) {
-        infiniteTransition.animateFloat(
-            initialValue = 0f,
-            targetValue = 360f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(1000, easing = LinearEasing)
-            ),
-            label = "rotation"
-        )
-    } else {
-        remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
-    }
+    val rotation = infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1000, easing = LinearEasing)
+        ),
+        label = "rotation"
+    )
 
     // Memoize spread and list filtering so it only recalculates when rates change
     val (primaryRate, otherRates, spreadPercent) = remember(rates) {
@@ -179,7 +176,7 @@ fun RatesDashboardScreen(
                                 contentDescription = "Actualizar",
                                 modifier = Modifier
                                     .size(20.dp)
-                                    .graphicsLayer { rotationZ = if (isRefreshing) rotation else 0f },
+                                    .graphicsLayer { rotationZ = if (isRefreshing) rotation.value else 0f },
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -328,9 +325,7 @@ fun RatesDashboardScreen(
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surface
                     ),
-                    border = CardDefaults.outlinedCardBorder().copy(
-                        brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
-                    )
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
                 ) {
                     Row(
                         modifier = Modifier.padding(14.dp),
@@ -368,16 +363,13 @@ fun RatesDashboardScreen(
 
                 // Data Saving Indicator Card
                 Card(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable { viewModel.toggleLowDataMode() },
+                    onClick = { viewModel.toggleLowDataMode() },
+                    modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surface
                     ),
-                    border = CardDefaults.outlinedCardBorder().copy(
-                        brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
-                    )
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
                 ) {
                     Row(
                         modifier = Modifier.padding(14.dp),

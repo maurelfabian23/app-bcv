@@ -12,6 +12,7 @@ import com.example.data.notifications.NotificationHelper
 import com.example.data.notifications.NotificationPreferences
 import com.example.data.notifications.RateNotificationSetting
 import com.example.data.repository.RateRepository
+import com.example.data.worker.RateSyncWorker
 import com.example.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -101,6 +102,7 @@ class RatesViewModel(application: Application) : AndroidViewModel(application) {
             repository.initializeDefaultDataIfNeeded()
             loadHistoryForCurrentChart()
             refreshRates(silent = true)
+            RateSyncWorker.schedulePeriodicSync(getApplication(), intervalMinutes = 30)
         }
     }
 
@@ -298,6 +300,18 @@ class RatesViewModel(application: Application) : AndroidViewModel(application) {
 
     fun hasNotificationPermission(): Boolean {
         return notificationHelper.hasNotificationPermission()
+    }
+
+    fun scheduleBackgroundSync(intervalMinutes: Long = 30) {
+        RateSyncWorker.schedulePeriodicSync(getApplication(), intervalMinutes)
+    }
+
+    fun cancelBackgroundSync() {
+        RateSyncWorker.cancelPeriodicSync(getApplication())
+    }
+
+    fun syncNowInBackground() {
+        RateSyncWorker.syncImmediately(getApplication())
     }
 }
 
