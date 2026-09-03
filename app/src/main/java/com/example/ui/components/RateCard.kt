@@ -179,20 +179,6 @@ fun RateCard(
                             )
                         }
                     }
-
-                    // 24h Range
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            text = String.format(Locale.US, "Máx: %.2f", rate.high24h),
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = EditorialNavyDeep.copy(alpha = 0.75f)
-                        )
-                        Text(
-                            text = String.format(Locale.US, "Mín: %.2f", rate.low24h),
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = EditorialNavyDeep.copy(alpha = 0.75f)
-                        )
-                    }
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -399,20 +385,6 @@ fun RateCard(
                                 modifier = Modifier.padding(bottom = 4.dp)
                             )
                         }
-                    }
-
-                    // 24h High & Low
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            text = String.format(Locale.US, "24h Máx: %.2f", rate.high24h),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = String.format(Locale.US, "24h Mín: %.2f", rate.low24h),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
                 }
 

@@ -51,6 +51,9 @@ interface RateDao {
     @Query("DELETE FROM historical_rates WHERE id NOT IN (SELECT MAX(id) FROM historical_rates GROUP BY currencyId, dateFormatted)")
     suspend fun deduplicateHistory()
 
+    @Query("SELECT priceVes FROM historical_rates WHERE currencyId = :currencyId AND dateFormatted != :todayDateFormatted ORDER BY timestamp DESC LIMIT 1")
+    suspend fun getPreviousHistoricalPrice(currencyId: String, todayDateFormatted: String): Double?
+
     @Query("DELETE FROM historical_rates WHERE currencyId = :currencyId")
     suspend fun clearHistoryForCurrency(currencyId: String)
 }

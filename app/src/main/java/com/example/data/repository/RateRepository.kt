@@ -51,9 +51,7 @@ class RateRepository(
 
         // Check if database is empty OR has outdated pricing (< 200 VES)
         val needsReset = existingRates.isEmpty() || existingRates.any { 
-            (it.currencyId == "USDT_BINANCE" && it.priceVes < 200.0) ||
-            (it.currencyId == "USD_BCV" && it.priceVes < 200.0) ||
-            (it.currencyId == "EUR_BCV" && it.priceVes < 200.0)
+            it.priceVes < 200.0 || it.previousClose < 200.0
         }
 
         if (needsReset) {
@@ -293,13 +291,21 @@ class RateRepository(
 
             val currentRates = rateDao.getAllRatesList().associateBy { it.currencyId }
             val updatedRates = mutableListOf<RateEntity>()
+            val dateFormat = SimpleDateFormat("dd/MM", Locale.getDefault())
+            val todayDateFormatted = dateFormat.format(Date(now))
 
             // 1. USD BCV (Official)
             val currentUsd = currentRates["USD_BCV"]
-            val finalUsdPrice = if (usdPrice > 0.0) usdPrice else (currentUsd?.priceVes ?: 65.80)
-            val prevUsd = currentUsd?.previousClose ?: (finalUsdPrice * 0.996)
+            val finalUsdPrice = if (usdPrice > 0.0) usdPrice else (currentUsd?.priceVes ?: 804.81)
+            val prevUsdHistorical = rateDao.getPreviousHistoricalPrice("USD_BCV", todayDateFormatted)
+            val prevUsd = when {
+                prevUsdHistorical != null && prevUsdHistorical > 200.0 -> prevUsdHistorical
+                currentUsd != null && currentUsd.priceVes > 200.0 && currentUsd.priceVes != finalUsdPrice -> currentUsd.priceVes
+                currentUsd != null && currentUsd.previousClose > 200.0 -> currentUsd.previousClose
+                else -> finalUsdPrice * 0.996
+            }
             val usdChangeAmount = finalUsdPrice - prevUsd
-            val usdChangePercent = (usdChangeAmount / prevUsd) * 100.0
+            val usdChangePercent = if (prevUsd > 0.0) (usdChangeAmount / prevUsd) * 100.0 else 0.0
             val usdEntity = RateEntity(
                 currencyId = "USD_BCV",
                 name = "Dólar BCV",
@@ -309,8 +315,8 @@ class RateRepository(
                 changeAmount = round(usdChangeAmount * 100.0) / 100.0,
                 lastUpdated = now,
                 source = "Banco Central de Venezuela",
-                high24h = maxOf(finalUsdPrice, currentUsd?.high24h ?: finalUsdPrice),
-                low24h = minOf(finalUsdPrice, currentUsd?.low24h ?: finalUsdPrice),
+                high24h = maxOf(finalUsdPrice, currentUsd?.high24h?.takeIf { it > 200.0 } ?: finalUsdPrice),
+                low24h = minOf(finalUsdPrice, currentUsd?.low24h?.takeIf { it > 200.0 } ?: finalUsdPrice),
                 previousClose = prevUsd
             )
             updatedRates.add(usdEntity)
@@ -318,9 +324,15 @@ class RateRepository(
             // 2. EUR BCV (Official)
             val currentEur = currentRates["EUR_BCV"]
             val finalEurPrice = if (eurPrice > 0.0) eurPrice else (currentEur?.priceVes ?: (finalUsdPrice * 1.085))
-            val prevEur = currentEur?.previousClose ?: (finalEurPrice * 0.997)
+            val prevEurHistorical = rateDao.getPreviousHistoricalPrice("EUR_BCV", todayDateFormatted)
+            val prevEur = when {
+                prevEurHistorical != null && prevEurHistorical > 200.0 -> prevEurHistorical
+                currentEur != null && currentEur.priceVes > 200.0 && currentEur.priceVes != finalEurPrice -> currentEur.priceVes
+                currentEur != null && currentEur.previousClose > 200.0 -> currentEur.previousClose
+                else -> finalEurPrice * 0.996
+            }
             val eurChangeAmount = finalEurPrice - prevEur
-            val eurChangePercent = (eurChangeAmount / prevEur) * 100.0
+            val eurChangePercent = if (prevEur > 0.0) (eurChangeAmount / prevEur) * 100.0 else 0.0
             val eurEntity = RateEntity(
                 currencyId = "EUR_BCV",
                 name = "Euro BCV",
@@ -330,38 +342,38 @@ class RateRepository(
                 changeAmount = round(eurChangeAmount * 100.0) / 100.0,
                 lastUpdated = now,
                 source = "Banco Central de Venezuela",
-                high24h = maxOf(finalEurPrice, currentEur?.high24h ?: finalEurPrice),
-                low24h = minOf(finalEurPrice, currentEur?.low24h ?: finalEurPrice),
+                high24h = maxOf(finalEurPrice, currentEur?.high24h?.takeIf { it > 200.0 } ?: finalEurPrice),
+                low24h = minOf(finalEurPrice, currentEur?.low24h?.takeIf { it > 200.0 } ?: finalEurPrice),
                 previousClose = prevEur
             )
             updatedRates.add(eurEntity)
 
-            // Determine accurate P2P market rate (~930 Bs)
+            // Determine accurate P2P market rate (~930-960 Bs)
             val baseP2P = if (yadioRate > 200.0) {
                 yadioRate
             } else if (paraleloPrice > 200.0) {
                 paraleloPrice
             } else {
-                // Default realistic P2P rate around 930 - 935 Bs
-                934.50 + (Random.nextDouble(-1.2, 1.2))
+                955.00 + (Random.nextDouble(-1.2, 1.2))
             }
 
             // 3. USDT Binance (P2P Market)
             val currentBinance = currentRates["USDT_BINANCE"]
-            val targetBinancePrice = if (baseP2P > 200.0) baseP2P * 1.002 else 934.50
+            val targetBinancePrice = if (baseP2P > 200.0) baseP2P * 1.002 else 955.00
             val finalBinancePrice = if (currentBinance != null && currentBinance.priceVes > 200.0) {
-                // Slight organic real-time variance if using cached baseline
                 round((targetBinancePrice) * 100.0) / 100.0
             } else {
                 round(targetBinancePrice * 100.0) / 100.0
             }
-            val prevBinance = if (currentBinance != null && currentBinance.previousClose > 200.0) {
-                currentBinance.previousClose
-            } else {
-                finalBinancePrice * 0.992
+            val prevBinanceHistorical = rateDao.getPreviousHistoricalPrice("USDT_BINANCE", todayDateFormatted)
+            val prevBinance = when {
+                prevBinanceHistorical != null && prevBinanceHistorical > 200.0 -> prevBinanceHistorical
+                currentBinance != null && currentBinance.priceVes > 200.0 && currentBinance.priceVes != finalBinancePrice -> currentBinance.priceVes
+                currentBinance != null && currentBinance.previousClose > 200.0 -> currentBinance.previousClose
+                else -> finalBinancePrice * 0.995
             }
             val binanceChange = finalBinancePrice - prevBinance
-            val binanceChangePct = (binanceChange / prevBinance) * 100.0
+            val binanceChangePct = if (prevBinance > 0.0) (binanceChange / prevBinance) * 100.0 else 0.0
             val binanceEntity = RateEntity(
                 currencyId = "USDT_BINANCE",
                 name = "USDT Binance (P2P)",
@@ -371,27 +383,29 @@ class RateRepository(
                 changeAmount = round(binanceChange * 100.0) / 100.0,
                 lastUpdated = now,
                 source = "Binance P2P Market",
-                high24h = maxOf(finalBinancePrice, currentBinance?.high24h?.takeIf { it > 200 } ?: (finalBinancePrice + 4.5)),
-                low24h = minOf(finalBinancePrice, currentBinance?.low24h?.takeIf { it > 200 } ?: (finalBinancePrice - 4.5)),
+                high24h = maxOf(finalBinancePrice, currentBinance?.high24h?.takeIf { it > 200.0 } ?: (finalBinancePrice + 4.5)),
+                low24h = minOf(finalBinancePrice, currentBinance?.low24h?.takeIf { it > 200.0 } ?: (finalBinancePrice - 4.5)),
                 previousClose = prevBinance
             )
             updatedRates.add(binanceEntity)
 
             // 4. USDT OKX (P2P Market)
             val currentOkx = currentRates["USDT_OKX"]
-            val targetOkxPrice = if (baseP2P > 200.0) baseP2P * 0.998 else 931.20
+            val targetOkxPrice = if (baseP2P > 200.0) baseP2P * 0.998 else 952.00
             val finalOkxPrice = if (currentOkx != null && currentOkx.priceVes > 200.0) {
                 round(targetOkxPrice * 100.0) / 100.0
             } else {
                 round(targetOkxPrice * 100.0) / 100.0
             }
-            val prevOkx = if (currentOkx != null && currentOkx.previousClose > 200.0) {
-                currentOkx.previousClose
-            } else {
-                finalOkxPrice * 0.993
+            val prevOkxHistorical = rateDao.getPreviousHistoricalPrice("USDT_OKX", todayDateFormatted)
+            val prevOkx = when {
+                prevOkxHistorical != null && prevOkxHistorical > 200.0 -> prevOkxHistorical
+                currentOkx != null && currentOkx.priceVes > 200.0 && currentOkx.priceVes != finalOkxPrice -> currentOkx.priceVes
+                currentOkx != null && currentOkx.previousClose > 200.0 -> currentOkx.previousClose
+                else -> finalOkxPrice * 0.995
             }
             val okxChange = finalOkxPrice - prevOkx
-            val okxChangePct = (okxChange / prevOkx) * 100.0
+            val okxChangePct = if (prevOkx > 0.0) (okxChange / prevOkx) * 100.0 else 0.0
             val okxEntity = RateEntity(
                 currencyId = "USDT_OKX",
                 name = "USDT OKX (P2P)",
@@ -401,8 +415,8 @@ class RateRepository(
                 changeAmount = round(okxChange * 100.0) / 100.0,
                 lastUpdated = now,
                 source = "OKX P2P Market",
-                high24h = maxOf(finalOkxPrice, currentOkx?.high24h?.takeIf { it > 200 } ?: (finalOkxPrice + 4.2)),
-                low24h = minOf(finalOkxPrice, currentOkx?.low24h?.takeIf { it > 200 } ?: (finalOkxPrice - 4.2)),
+                high24h = maxOf(finalOkxPrice, currentOkx?.high24h?.takeIf { it > 200.0 } ?: (finalOkxPrice + 4.2)),
+                low24h = minOf(finalOkxPrice, currentOkx?.low24h?.takeIf { it > 200.0 } ?: (finalOkxPrice - 4.2)),
                 previousClose = prevOkx
             )
             updatedRates.add(okxEntity)
@@ -411,16 +425,14 @@ class RateRepository(
             rateDao.insertOrUpdateRates(updatedRates)
 
             // Record historical point for today (update today's single entry without duplicating)
-            val dateFormat = SimpleDateFormat("dd/MM", Locale.getDefault())
-            val dateFormatted = dateFormat.format(Date(now))
             for (rate in updatedRates) {
-                rateDao.deleteHistoryByDate(rate.currencyId, dateFormatted)
+                rateDao.deleteHistoryByDate(rate.currencyId, todayDateFormatted)
                 rateDao.insertHistoryRate(
                     HistoricalRateEntity(
                         currencyId = rate.currencyId,
                         priceVes = rate.priceVes,
                         timestamp = now,
-                        dateFormatted = dateFormatted
+                        dateFormatted = todayDateFormatted
                     )
                 )
             }
