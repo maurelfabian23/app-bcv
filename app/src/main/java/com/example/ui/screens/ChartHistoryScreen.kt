@@ -82,9 +82,14 @@ fun ChartHistoryScreen(
         else -> MaterialTheme.colorScheme.primary
     }
 
+    // Deduplicate history by date formatted so duplicate entries never affect charts or lists
+    val cleanHistory = remember(historyData) {
+        historyData.distinctBy { it.dateFormatted }
+    }
+
     // Calculations for period memoized to prevent lag during scroll
-    val metrics = remember(historyData, activeRate) {
-        val prices = historyData.map { it.priceVes }
+    val metrics = remember(cleanHistory, activeRate) {
+        val prices = cleanHistory.map { it.priceVes }
         val min = prices.minOrNull() ?: (activeRate?.priceVes ?: 0.0)
         val max = prices.maxOrNull() ?: (activeRate?.priceVes ?: 0.0)
         val avg = if (prices.isNotEmpty()) prices.average() else (activeRate?.priceVes ?: 0.0)
@@ -101,7 +106,7 @@ fun ChartHistoryScreen(
         )
     }
 
-    val reversedHistory = remember(historyData) { historyData.reversed() }
+    val reversedHistory = remember(cleanHistory) { cleanHistory.reversed() }
 
     LazyColumn(
         modifier = modifier
@@ -221,7 +226,7 @@ fun ChartHistoryScreen(
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     InteractiveRateChart(
-                        dataPoints = historyData,
+                        dataPoints = cleanHistory,
                         chartColor = currencyColor,
                         currencySymbol = "VES"
                     )
@@ -350,7 +355,7 @@ fun ChartHistoryScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "${historyData.size} registros",
+                    text = "${cleanHistory.size} registros",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                 )

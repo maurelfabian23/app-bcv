@@ -69,11 +69,12 @@ class RateSyncWorker(
                 TimeUnit.MINUTES
             )
                 .setConstraints(constraints)
+                .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 10, TimeUnit.MINUTES)
                 .build()
 
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 WORK_NAME_PERIODIC,
-                ExistingPeriodicWorkPolicy.KEEP,
+                ExistingPeriodicWorkPolicy.UPDATE,
                 periodicRequest
             )
         }
@@ -97,7 +98,11 @@ class RateSyncWorker(
                 .setConstraints(constraints)
                 .build()
 
-            WorkManager.getInstance(context).enqueue(oneTimeRequest)
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                WORK_NAME_ONETIME,
+                androidx.work.ExistingWorkPolicy.REPLACE,
+                oneTimeRequest
+            )
         }
     }
 }

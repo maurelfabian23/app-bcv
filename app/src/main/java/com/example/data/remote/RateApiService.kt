@@ -20,6 +20,16 @@ interface RateApiService {
     @GET("https://api.yadio.io/rate/VES/USD")
     suspend fun getYadioRate(): YadioRateResponse
 
+    @GET("v1/historicos/dolares/oficial")
+    suspend fun getHistoricoDolarOficial(): List<HistoricoRateDto>
+
+    @GET("v1/historicos/euros/oficial")
+    suspend fun getHistoricoEuroOficial(): List<HistoricoRateDto>
+
+    @GET("v1/historicos/dolares/paralelo")
+    suspend fun getHistoricoDolarParalelo(): List<HistoricoRateDto>
+
+
     companion object {
         private const val BASE_URL = "https://ve.dolarapi.com/"
 
