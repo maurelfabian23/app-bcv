@@ -16,6 +16,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddAlert
 import androidx.compose.material.icons.filled.ArrowDownward
@@ -30,11 +41,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -76,12 +89,25 @@ fun RateCard(
         timeFormatter.format(Date(rate.lastUpdated))
     }
 
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val cardScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.985f else 1.0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "card_scale"
+    )
+
     if (isHero) {
         // Editorial Hero Spotlight Card
         Card(
             onClick = onClick,
+            interactionSource = interactionSource,
             modifier = modifier
                 .fillMaxWidth()
+                .graphicsLayer {
+                    scaleX = cardScale
+                    scaleY = cardScale
+                }
                 .testTag("rate_card_${rate.currencyId.lowercase()}"),
             shape = RoundedCornerShape(28.dp),
             colors = CardDefaults.cardColors(
@@ -134,11 +160,19 @@ fun RateCard(
                                 tint = if (isPositive) EditorialNavyDeep else BearishRed
                             )
                             Spacer(modifier = Modifier.width(3.dp))
-                            Text(
-                                text = String.format(Locale.US, "%+.2f%%", rate.changePercent),
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
-                                color = if (isPositive) EditorialNavyDeep else BearishRed
-                            )
+                            AnimatedContent(
+                                targetState = rate.changePercent,
+                                transitionSpec = {
+                                    (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut())
+                                },
+                                label = "hero_change_ticker"
+                            ) { change ->
+                                Text(
+                                    text = String.format(Locale.US, "%+.2f%%", change),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                    color = if (isPositive) EditorialNavyDeep else BearishRed
+                                )
+                            }
                         }
                     }
                 }
@@ -161,14 +195,26 @@ fun RateCard(
                             verticalAlignment = Alignment.Bottom,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text(
-                                text = String.format(Locale.US, "%.2f", rate.priceVes),
-                                style = MaterialTheme.typography.displaySmall.copy(
-                                    fontWeight = FontWeight.ExtraBold,
-                                    letterSpacing = (-1).sp
-                                ),
-                                color = EditorialNavyDeep
-                            )
+                            AnimatedContent(
+                                targetState = rate.priceVes,
+                                transitionSpec = {
+                                    if (targetState >= initialState) {
+                                        (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut())
+                                    } else {
+                                        (slideInVertically { -it / 2 } + fadeIn()) togetherWith (slideOutVertically { it / 2 } + fadeOut())
+                                    }
+                                },
+                                label = "hero_price_ticker"
+                            ) { price ->
+                                Text(
+                                    text = String.format(Locale.US, "%.2f", price),
+                                    style = MaterialTheme.typography.displaySmall.copy(
+                                        fontWeight = FontWeight.ExtraBold,
+                                        letterSpacing = (-1).sp
+                                    ),
+                                    color = EditorialNavyDeep
+                                )
+                            }
                             Text(
                                 text = "VES",
                                 style = MaterialTheme.typography.titleLarge.copy(
@@ -257,8 +303,13 @@ fun RateCard(
         // Standard Editorial Card
         Card(
             onClick = onClick,
+            interactionSource = interactionSource,
             modifier = modifier
                 .fillMaxWidth()
+                .graphicsLayer {
+                    scaleX = cardScale
+                    scaleY = cardScale
+                }
                 .testTag("rate_card_${rate.currencyId.lowercase()}"),
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(
@@ -341,11 +392,19 @@ fun RateCard(
                                 tint = trendColor
                             )
                             Spacer(modifier = Modifier.width(2.dp))
-                            Text(
-                                text = String.format(Locale.US, "%+.2f%%", rate.changePercent),
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = trendColor
-                            )
+                            AnimatedContent(
+                                targetState = rate.changePercent,
+                                transitionSpec = {
+                                    (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut())
+                                },
+                                label = "card_change_ticker"
+                            ) { change ->
+                                Text(
+                                    text = String.format(Locale.US, "%+.2f%%", change),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = trendColor
+                                )
+                            }
                         }
                     }
                 }
@@ -368,14 +427,26 @@ fun RateCard(
                             verticalAlignment = Alignment.Bottom,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Text(
-                                text = String.format(Locale.US, "%.2f", rate.priceVes),
-                                style = MaterialTheme.typography.headlineLarge.copy(
-                                    fontWeight = FontWeight.ExtraBold,
-                                    letterSpacing = (-0.5).sp
-                                ),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
+                            AnimatedContent(
+                                targetState = rate.priceVes,
+                                transitionSpec = {
+                                    if (targetState >= initialState) {
+                                        (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut())
+                                    } else {
+                                        (slideInVertically { -it / 2 } + fadeIn()) togetherWith (slideOutVertically { it / 2 } + fadeOut())
+                                    }
+                                },
+                                label = "card_price_ticker"
+                            ) { price ->
+                                Text(
+                                    text = String.format(Locale.US, "%.2f", price),
+                                    style = MaterialTheme.typography.headlineLarge.copy(
+                                        fontWeight = FontWeight.ExtraBold,
+                                        letterSpacing = (-0.5).sp
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
                             Text(
                                 text = "VES",
                                 style = MaterialTheme.typography.titleMedium.copy(

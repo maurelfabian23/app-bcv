@@ -1,13 +1,25 @@
 package com.example
 
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
 import android.os.Bundle
+import android.view.View
+import android.view.animation.AccelerateDecelerateInterpolator
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.core.animation.doOnEnd
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -100,7 +112,29 @@ enum class AppDestination(
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+
+        // Custom smooth exit animation for the splash screen icon
+        splashScreen.setOnExitAnimationListener { splashScreenViewProvider ->
+            val iconView = splashScreenViewProvider.iconView
+            val splashView = splashScreenViewProvider.view
+
+            val scaleX = ObjectAnimator.ofFloat(iconView, View.SCALE_X, 1.0f, 1.25f)
+            val scaleY = ObjectAnimator.ofFloat(iconView, View.SCALE_Y, 1.0f, 1.25f)
+            val alpha = ObjectAnimator.ofFloat(splashView, View.ALPHA, 1.0f, 0.0f)
+
+            AnimatorSet().apply {
+                duration = 450L
+                interpolator = AccelerateDecelerateInterpolator()
+                playTogether(scaleX, scaleY, alpha)
+                doOnEnd {
+                    splashScreenViewProvider.remove()
+                }
+                start()
+            }
+        }
+
         enableEdgeToEdge()
         setContent {
             val viewModel: RatesViewModel = viewModel()
@@ -192,7 +226,18 @@ fun MainAppContent(viewModel: RatesViewModel) {
             AnimatedContent(
                 targetState = currentDestination,
                 transitionSpec = {
-                    fadeIn() togetherWith fadeOut()
+                    val isForward = targetState.ordinal > initialState.ordinal
+                    val enterTransition = slideInHorizontally(
+                        initialOffsetX = { fullWidth -> if (isForward) (fullWidth * 0.20f).toInt() else -(fullWidth * 0.20f).toInt() },
+                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+                    ) + fadeIn(animationSpec = tween(280, easing = FastOutSlowInEasing))
+
+                    val exitTransition = slideOutHorizontally(
+                        targetOffsetX = { fullWidth -> if (isForward) -(fullWidth * 0.20f).toInt() else (fullWidth * 0.20f).toInt() },
+                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+                    ) + fadeOut(animationSpec = tween(200, easing = FastOutSlowInEasing))
+
+                    enterTransition togetherWith exitTransition
                 },
                 label = "screen_transition"
             ) { destination ->

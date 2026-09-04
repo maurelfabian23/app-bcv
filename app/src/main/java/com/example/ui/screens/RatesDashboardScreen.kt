@@ -1,7 +1,9 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -94,6 +96,16 @@ fun RatesDashboardScreen(
         label = "rotation"
     )
 
+    val pulseAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.4f,
+        targetValue = 1.0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulse_alpha"
+    )
+
     // Memoize spread and list filtering so it only recalculates when rates change
     val (primaryRate, otherRates, spreadPercent) = remember(rates) {
         val usdBcv = rates.find { it.currencyId == "USD_BCV" }?.priceVes ?: 0.0
@@ -130,15 +142,26 @@ fun RatesDashboardScreen(
                             shape = RoundedCornerShape(6.dp),
                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
                         ) {
-                            Text(
-                                text = "MONITOR VENEZUELA",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 1.8.sp
-                                ),
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(BullishGreen.copy(alpha = pulseAlpha))
+                                )
+                                Text(
+                                    text = "EN VIVO · BCV & P2P",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 1.5.sp
+                                    ),
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
                         }
                     }
                     Spacer(modifier = Modifier.height(4.dp))
@@ -307,6 +330,7 @@ fun RatesDashboardScreen(
                         selectedRateForAlert = primaryRate
                         showCreateAlertDialog = true
                     },
+                    modifier = Modifier.animateItem(),
                     isHero = true
                 )
             }
@@ -448,6 +472,7 @@ fun RatesDashboardScreen(
                         selectedRateForAlert = rate
                         showCreateAlertDialog = true
                     },
+                    modifier = Modifier.animateItem(),
                     isHero = false
                 )
             }
