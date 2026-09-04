@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -311,7 +312,8 @@ fun AlertsScreen(
                         } else {
                             viewModel.sendTestNotification(setting.currencyName)
                         }
-                    }
+                    },
+                    modifier = Modifier.animateItem()
                 )
             }
 
@@ -417,7 +419,9 @@ fun AlertsScreen(
                 ) { alert ->
                     val isAbove = alert.direction == AlertDirection.ABOVE
                     Card(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .animateItem(),
                         shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = WarningAmber.copy(alpha = 0.12f)
@@ -564,7 +568,9 @@ fun AlertsScreen(
                 ) { alert ->
                     val isAbove = alert.direction == AlertDirection.ABOVE
                     Card(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .animateItem(),
                         shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         border = CardDefaults.outlinedCardBorder().copy(
@@ -672,7 +678,9 @@ fun AlertsScreen(
                 ) { alert ->
                     val isAbove = alert.direction == AlertDirection.ABOVE
                     Card(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .animateItem(),
                         shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
@@ -768,11 +776,13 @@ private fun CurrencyNotificationCard(
     onToggleRise: () -> Unit,
     onToggleFall: () -> Unit,
     onSelectThreshold: (Double) -> Unit,
-    onSendTest: () -> Unit
+    onSendTest: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
+            .animateContentSize()
             .testTag("notification_card_${setting.currencyId}"),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
