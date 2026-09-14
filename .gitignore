@@ -1,18 +1,46 @@
-*.iml
-.gradle
-.kotlin
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+# ===================================================
+# Android Build Artifacts & Binaries
+# ===================================================
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+
+# ===================================================
+# Build Directories & Caches
+# ===================================================
+build/
+bin/
+gen/
+out/
+.gradle/
+.externalNativeBuild/
+.cxx/
+captures/
+*.hprof
+
+# ===================================================
+# Keystores & Signing Keys (Seguridad Crítica)
+# ===================================================
+*.jks
+*.keystore
+debug.keystore
+my-upload-key.jks
+
+# ===================================================
+# Local & Environment Configuration
+# ===================================================
 local.properties
 .env
-debug.keystore
+google-services.json
+
+# ===================================================
+# IDE & System Files
+# ===================================================
+*.iml
+.idea/
+.kotlin/
+.DS_Store
+Thumbs.db
+ehthumbs.db

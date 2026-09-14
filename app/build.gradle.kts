@@ -1,4 +1,6 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+import java.io.File
+import java.util.Base64
 
 plugins {
   alias(libs.plugins.android.application)
@@ -23,19 +25,48 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
-  signingConfigs {
-    create("release") {
-      val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks"
-      storeFile = file(keystorePath)
-      storePassword = System.getenv("STORE_PASSWORD")
-      keyAlias = "upload"
-      keyPassword = System.getenv("KEY_PASSWORD")
+  // Resolucion dinamica y segura de llaves para Release (CI/CD o local)
+  val envKeystoreBase64 = providers.environmentVariable("KEYSTORE_BASE64").orNull
+    ?: providers.environmentVariable("SIGNING_KEY").orNull
+  val envKeystoreFile = providers.environmentVariable("KEYSTORE_FILE").orNull
+    ?: providers.environmentVariable("KEYSTORE_PATH").orNull
+  val envKeystorePassword = providers.environmentVariable("KEYSTORE_PASSWORD").orNull
+    ?: providers.environmentVariable("KEY_STORE_PASSWORD").orNull
+    ?: providers.environmentVariable("STORE_PASSWORD").orNull
+  val envKeyAlias = providers.environmentVariable("KEY_ALIAS").orNull
+    ?: providers.environmentVariable("ALIAS").orNull
+    ?: "upload"
+  val envKeyPassword = providers.environmentVariable("KEY_PASSWORD").orNull
+    ?: envKeystorePassword
+
+  val releaseKeystoreFile: File? = when {
+    !envKeystoreBase64.isNullOrBlank() -> {
+      val decodedFile = layout.buildDirectory.file("intermediates/signing/release.keystore").get().asFile
+      if (!decodedFile.exists() || decodedFile.length() == 0L) {
+        decodedFile.parentFile.mkdirs()
+        decodedFile.writeBytes(Base64.getDecoder().decode(envKeystoreBase64.filterNot { it.isWhitespace() }))
+      }
+      decodedFile
     }
-    create("debugConfig") {
-      storeFile = file("${rootDir}/debug.keystore")
-      storePassword = "android"
-      keyAlias = "androiddebugkey"
-      keyPassword = "android"
+    !envKeystoreFile.isNullOrBlank() -> file(envKeystoreFile)
+    file("${rootDir}/my-upload-key.jks").exists() -> file("${rootDir}/my-upload-key.jks")
+    else -> null
+  }
+
+  val isReleaseSigningReady = releaseKeystoreFile != null &&
+    releaseKeystoreFile.exists() &&
+    !envKeystorePassword.isNullOrBlank() &&
+    !envKeyAlias.isNullOrBlank() &&
+    !envKeyPassword.isNullOrBlank()
+
+  signingConfigs {
+    if (isReleaseSigningReady) {
+      create("release") {
+        storeFile = releaseKeystoreFile
+        storePassword = envKeystorePassword
+        keyAlias = envKeyAlias
+        keyPassword = envKeyPassword
+      }
     }
   }
 
@@ -44,15 +75,14 @@ android {
       isCrunchPngs = false
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-      val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks"
-      val releaseKeystore = file(keystorePath)
-      signingConfig = if (releaseKeystore.exists()) {
+      signingConfig = if (isReleaseSigningReady) {
         signingConfigs.getByName("release")
       } else {
-        signingConfigs.getByName("debugConfig")
+        // Fallback automatico a debug signing de AGP para pruebas funcionales fluidas
+        signingConfigs.getByName("debug")
       }
     }
-    debug { signingConfig = signingConfigs.getByName("debugConfig") }
+    debug { signingConfig = signingConfigs.getByName("debug") }
   }
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_11
