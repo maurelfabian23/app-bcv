@@ -210,7 +210,7 @@ fun MainAppContent(viewModel: RatesViewModel) {
                         label = {
                             Text(
                                 text = destination.title,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
                                 fontSize = 11.sp
                             )
                         },
