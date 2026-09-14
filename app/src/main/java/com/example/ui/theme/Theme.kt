@@ -49,7 +49,7 @@ private val LightColorScheme = lightColorScheme(
     surfaceVariant = LightSurfaceElevated,
     onSurfaceVariant = LightTextSecondary,
     outline = LightSurfaceBorder,
-    error = BearishRed
+    error = BearishRedDark
 )
 
 enum class ThemeMode {
@@ -59,7 +59,7 @@ enum class ThemeMode {
 @Composable
 fun MyApplicationTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
-    dynamicColor: Boolean = false,
+    dynamicColor: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
     content: @Composable () -> Unit,
 ) {
     val darkTheme = when (themeMode) {
