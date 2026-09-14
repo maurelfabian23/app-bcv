@@ -48,18 +48,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.RateEntity
 import com.example.ui.theme.BearishRed
+import com.example.ui.theme.BearishRedDark
 import com.example.ui.theme.BinanceGold
+import com.example.ui.theme.BinanceGoldDark
 import com.example.ui.theme.BullishGreen
+import com.example.ui.theme.BullishGreenDark
 import com.example.ui.theme.EditorialIceBlue
 import com.example.ui.theme.EditorialNavyDeep
 import com.example.ui.theme.EuroBlue
+import com.example.ui.theme.EuroBlueDark
 import com.example.ui.theme.OkxBlue
+import com.example.ui.theme.OkxBlueDark
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -74,14 +80,35 @@ fun RateCard(
     modifier: Modifier = Modifier,
     isHero: Boolean = false
 ) {
+    val isDarkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+
     val isPositive = rate.changePercent >= 0
-    val trendColor = if (isPositive) BullishGreen else BearishRed
-    val badgeColor = when (rate.currencyId) {
-        "USD_BCV" -> EditorialIceBlue
-        "EUR_BCV" -> EuroBlue
-        "USDT_BINANCE" -> BinanceGold
-        "USDT_OKX" -> OkxBlue
+    val trendColor = if (isDarkTheme) {
+        if (isPositive) BullishGreen else BearishRed
+    } else {
+        if (isPositive) BullishGreenDark else BearishRedDark
+    }
+
+    val badgeContentColor = when (rate.currencyId) {
+        "USD_BCV" -> if (isDarkTheme) EditorialIceBlue else EditorialNavyDeep
+        "EUR_BCV" -> if (isDarkTheme) EuroBlue else EuroBlueDark
+        "USDT_BINANCE" -> if (isDarkTheme) BinanceGold else BinanceGoldDark
+        "USDT_OKX" -> if (isDarkTheme) OkxBlue else OkxBlueDark
         else -> MaterialTheme.colorScheme.primary
+    }
+
+    val badgeContainerColor = when (rate.currencyId) {
+        "USD_BCV" -> if (isDarkTheme) EditorialIceBlue.copy(alpha = 0.15f) else EditorialIceBlue.copy(alpha = 0.35f)
+        "EUR_BCV" -> if (isDarkTheme) EuroBlue.copy(alpha = 0.15f) else EuroBlue.copy(alpha = 0.2f)
+        "USDT_BINANCE" -> if (isDarkTheme) BinanceGold.copy(alpha = 0.15f) else BinanceGold.copy(alpha = 0.2f)
+        "USDT_OKX" -> if (isDarkTheme) OkxBlue.copy(alpha = 0.15f) else OkxBlue.copy(alpha = 0.2f)
+        else -> MaterialTheme.colorScheme.surfaceVariant
+    }
+
+    val badgeBorderColor = when (rate.currencyId) {
+        "USD_BCV", "EUR_BCV", "USDT_BINANCE", "USDT_OKX" ->
+            badgeContentColor.copy(alpha = if (isDarkTheme) 0.3f else 0.25f)
+        else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
     }
 
     val lastUpdatedStr = remember(rate.lastUpdated) {
@@ -98,6 +125,29 @@ fun RateCard(
     )
 
     if (isHero) {
+        // Hero card container color: adapts to Material You dynamic theming and dark mode,
+        // while preserving EditorialIceBlue in static light mode.
+        val isDynamicLight = !isDarkTheme && MaterialTheme.colorScheme.primaryContainer != EditorialIceBlue
+        val heroContainerColor = if (isDarkTheme || isDynamicLight) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            EditorialIceBlue
+        }
+        val heroContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+
+        val isHeroContainerDark = heroContainerColor.luminance() < 0.5f
+        val heroNegativeColor = if (isHeroContainerDark) {
+            MaterialTheme.colorScheme.error
+        } else {
+            BearishRedDark
+        }
+        val heroPillBgColor = if (isPositive) {
+            heroContentColor.copy(alpha = 0.12f)
+        } else {
+            heroNegativeColor.copy(alpha = 0.12f)
+        }
+        val heroPillContentColor = if (isPositive) heroContentColor else heroNegativeColor
+
         // Editorial Hero Spotlight Card
         Card(
             onClick = onClick,
@@ -111,7 +161,7 @@ fun RateCard(
                 .testTag("rate_card_${rate.currencyId.lowercase()}"),
             shape = RoundedCornerShape(28.dp),
             colors = CardDefaults.cardColors(
-                containerColor = EditorialIceBlue
+                containerColor = heroContainerColor
             )
         ) {
             Column(
@@ -132,7 +182,7 @@ fun RateCard(
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 2.sp
                             ),
-                            color = EditorialNavyDeep.copy(alpha = 0.7f)
+                            color = heroContentColor.copy(alpha = 0.7f)
                         )
                         Text(
                             text = rate.name,
@@ -140,14 +190,14 @@ fun RateCard(
                                 fontWeight = FontWeight.ExtraBold,
                                 letterSpacing = (-0.3).sp
                             ),
-                            color = EditorialNavyDeep
+                            color = heroContentColor
                         )
                     }
 
                     // Change pill on hero
                     Surface(
                         shape = RoundedCornerShape(100.dp),
-                        color = EditorialNavyDeep.copy(alpha = 0.1f)
+                        color = heroPillBgColor
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -157,7 +207,7 @@ fun RateCard(
                                 imageVector = if (isPositive) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
                                 contentDescription = null,
                                 modifier = Modifier.size(13.dp),
-                                tint = if (isPositive) EditorialNavyDeep else BearishRed
+                                tint = heroPillContentColor
                             )
                             Spacer(modifier = Modifier.width(3.dp))
                             AnimatedContent(
@@ -170,7 +220,7 @@ fun RateCard(
                                 Text(
                                     text = String.format(Locale.US, "%+.2f%%", change),
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
-                                    color = if (isPositive) EditorialNavyDeep else BearishRed
+                                    color = heroPillContentColor
                                 )
                             }
                         }
@@ -189,7 +239,7 @@ fun RateCard(
                         Text(
                             text = "1 ${rate.symbol} =",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = EditorialNavyDeep.copy(alpha = 0.7f)
+                            color = heroContentColor.copy(alpha = 0.7f)
                         )
                         Row(
                             verticalAlignment = Alignment.Bottom,
@@ -212,14 +262,14 @@ fun RateCard(
                                         fontWeight = FontWeight.ExtraBold,
                                         letterSpacing = (-1).sp
                                     ),
-                                    color = EditorialNavyDeep
+                                    color = heroContentColor
                                 )
                             }
                             Text(
                                 text = "VES",
                                 style = MaterialTheme.typography.titleLarge.copy(
                                     fontWeight = FontWeight.Bold,
-                                    color = EditorialNavyDeep.copy(alpha = 0.8f)
+                                    color = heroContentColor.copy(alpha = 0.8f)
                                 ),
                                 modifier = Modifier.padding(bottom = 6.dp)
                             )
@@ -238,13 +288,13 @@ fun RateCard(
                     Text(
                         text = "Act: $lastUpdatedStr",
                         style = MaterialTheme.typography.labelSmall,
-                        color = EditorialNavyDeep.copy(alpha = 0.65f)
+                        color = heroContentColor.copy(alpha = 0.65f)
                     )
 
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Surface(
                             shape = CircleShape,
-                            color = EditorialNavyDeep.copy(alpha = 0.1f),
+                            color = heroContentColor.copy(alpha = 0.1f),
                             modifier = Modifier.size(36.dp)
                         ) {
                             IconButton(
@@ -254,7 +304,7 @@ fun RateCard(
                                 Icon(
                                     imageVector = Icons.Default.Calculate,
                                     contentDescription = "Convertir",
-                                    tint = EditorialNavyDeep,
+                                    tint = heroContentColor,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -262,7 +312,7 @@ fun RateCard(
 
                         Surface(
                             shape = CircleShape,
-                            color = EditorialNavyDeep.copy(alpha = 0.1f),
+                            color = heroContentColor.copy(alpha = 0.1f),
                             modifier = Modifier.size(36.dp)
                         ) {
                             IconButton(
@@ -272,7 +322,7 @@ fun RateCard(
                                 Icon(
                                     imageVector = Icons.Default.ShowChart,
                                     contentDescription = "Gráfico",
-                                    tint = EditorialNavyDeep,
+                                    tint = heroContentColor,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -280,7 +330,7 @@ fun RateCard(
 
                         Surface(
                             shape = CircleShape,
-                            color = EditorialNavyDeep.copy(alpha = 0.1f),
+                            color = heroContentColor.copy(alpha = 0.1f),
                             modifier = Modifier.size(36.dp)
                         ) {
                             IconButton(
@@ -290,7 +340,7 @@ fun RateCard(
                                 Icon(
                                     imageVector = Icons.Default.AddAlert,
                                     contentDescription = "Crear Alerta",
-                                    tint = EditorialNavyDeep,
+                                    tint = heroContentColor,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -336,8 +386,8 @@ fun RateCard(
                             modifier = Modifier
                                 .size(42.dp)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
-                                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), RoundedCornerShape(12.dp)),
+                                .background(badgeContainerColor)
+                                .border(1.dp, badgeBorderColor, RoundedCornerShape(12.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -352,7 +402,7 @@ fun RateCard(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = if (rate.currencyId == "USDT_OKX") 11.sp else 18.sp
                                 ),
-                                color = badgeColor
+                                color = badgeContentColor
                             )
                         }
 
@@ -511,7 +561,7 @@ fun RateCard(
                             Icon(
                                 imageVector = Icons.Default.AddAlert,
                                 contentDescription = "Crear Alerta",
-                                tint = BinanceGold,
+                                tint = if (isDarkTheme) BinanceGold else BinanceGoldDark,
                                 modifier = Modifier.size(18.dp)
                             )
                         }

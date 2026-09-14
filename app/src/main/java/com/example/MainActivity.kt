@@ -2,6 +2,7 @@ package com.example
 
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
@@ -47,6 +48,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material.icons.outlined.Calculate
@@ -139,8 +141,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             val viewModel: RatesViewModel = viewModel()
             val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+            val dynamicColor by viewModel.dynamicColor.collectAsStateWithLifecycle()
 
-            MyApplicationTheme(themeMode = themeMode) {
+            MyApplicationTheme(
+                themeMode = themeMode,
+                dynamicColor = dynamicColor
+            ) {
                 MainAppContent(viewModel = viewModel)
             }
         }
@@ -163,6 +169,7 @@ fun MainAppContent(viewModel: RatesViewModel) {
     val historyData by viewModel.chartHistoryData.collectAsStateWithLifecycle()
     val converterState by viewModel.converterState.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val dynamicColor by viewModel.dynamicColor.collectAsStateWithLifecycle()
 
     val triggeredAlertsCount = alerts.count { it.isTriggered }
 
@@ -318,7 +325,7 @@ fun MainAppContent(viewModel: RatesViewModel) {
                 }
 
                 // Theme Mode Selector
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         text = "Apariencia (Modo Oscuro)",
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
@@ -336,6 +343,42 @@ fun MainAppContent(viewModel: RatesViewModel) {
                                 onClick = { viewModel.setThemeMode(mode) },
                                 selected = themeMode == mode,
                                 label = { Text(label, fontSize = 12.sp) }
+                            )
+                        }
+                    }
+
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Palette,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                                Column {
+                                    Text(
+                                        text = "Color dinámico (Material You)",
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = "Adapta la paleta de la interfaz al fondo de pantalla de tu dispositivo (Android 12+)",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Switch(
+                                checked = dynamicColor,
+                                onCheckedChange = { checked -> viewModel.setDynamicColor(checked) }
                             )
                         }
                     }
