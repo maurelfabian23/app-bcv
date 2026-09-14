@@ -238,8 +238,8 @@ fun RateCard(
                     Column {
                         Text(
                             text = "1 ${rate.symbol} =",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = heroContentColor.copy(alpha = 0.7f)
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            color = heroContentColor.copy(alpha = 0.85f)
                         )
                         Row(
                             verticalAlignment = Alignment.Bottom,
@@ -258,8 +258,9 @@ fun RateCard(
                             ) { price ->
                                 Text(
                                     text = String.format(Locale.US, "%.2f", price),
-                                    style = MaterialTheme.typography.displaySmall.copy(
+                                    style = MaterialTheme.typography.displayLarge.copy(
                                         fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 44.sp,
                                         letterSpacing = (-1).sp
                                     ),
                                     color = heroContentColor
@@ -268,8 +269,8 @@ fun RateCard(
                             Text(
                                 text = "VES",
                                 style = MaterialTheme.typography.titleLarge.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    color = heroContentColor.copy(alpha = 0.8f)
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = heroContentColor.copy(alpha = 0.9f)
                                 ),
                                 modifier = Modifier.padding(bottom = 6.dp)
                             )
@@ -287,8 +288,8 @@ fun RateCard(
                 ) {
                     Text(
                         text = "Act: $lastUpdatedStr",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = heroContentColor.copy(alpha = 0.65f)
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = heroContentColor.copy(alpha = 0.8f)
                     )
 
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -415,6 +416,7 @@ fun RateCard(
                             Text(
                                 text = rate.source.uppercase(),
                                 style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
                                     letterSpacing = 1.sp,
                                     fontSize = 10.sp
                                 ),
@@ -470,7 +472,7 @@ fun RateCard(
                     Column {
                         Text(
                             text = "1 ${rate.symbol} =",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Row(
@@ -500,7 +502,7 @@ fun RateCard(
                             Text(
                                 text = "VES",
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.ExtraBold,
                                     color = MaterialTheme.colorScheme.primary
                                 ),
                                 modifier = Modifier.padding(bottom = 4.dp)
@@ -519,8 +521,8 @@ fun RateCard(
                 ) {
                     Text(
                         text = "Act: $lastUpdatedStr",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                     )
 
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
