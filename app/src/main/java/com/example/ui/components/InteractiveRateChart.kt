@@ -76,7 +76,7 @@ fun InteractiveRateChart(
         ) {
             Text(
                 text = "Sin datos históricos suficientes",
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -126,7 +126,7 @@ fun InteractiveRateChart(
             Column {
                 Text(
                     text = if (isTouching) "Punto seleccionado (${currentSelectedPoint.dateFormatted})" else "Precio Actual",
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Row(
@@ -135,7 +135,7 @@ fun InteractiveRateChart(
                 ) {
                     Text(
                         text = String.format(Locale.US, "%.2f %s", activePrice, currencySymbol),
-                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Surface(
@@ -156,7 +156,7 @@ fun InteractiveRateChart(
                             Spacer(modifier = Modifier.width(2.dp))
                             Text(
                                 text = String.format(Locale.US, "%+.2f%%", pctFromStart),
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
                                 color = if (diffFromStart >= 0) BullishGreen else BearishRed
                             )
                         }
@@ -168,12 +168,12 @@ fun InteractiveRateChart(
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     text = String.format(Locale.US, "Máx: %.2f", maxPrice),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = String.format(Locale.US, "Mín: %.2f", minPrice),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -351,17 +351,17 @@ fun InteractiveRateChart(
         ) {
             Text(
                 text = dataPoints.firstOrNull()?.dateFormatted ?: "",
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
                 text = "Desliza para ver detalles",
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
             )
             Text(
                 text = dataPoints.lastOrNull()?.dateFormatted ?: "",
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

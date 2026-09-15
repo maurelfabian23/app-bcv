@@ -155,7 +155,7 @@ fun AlertsScreen(
                             Text(
                                 text = "NOTIFICACIONES & ALERTAS",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.ExtraBold,
                                     letterSpacing = 1.8.sp
                                 ),
                                 color = MaterialTheme.colorScheme.primary,
@@ -237,12 +237,12 @@ fun AlertsScreen(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = "Habilitar Notificaciones Push",
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
                                         text = "Para recibir avisos cuando suba o baje el dólar/USDT, concede el permiso del sistema.",
-                                        style = MaterialTheme.typography.bodySmall,
+                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -254,7 +254,7 @@ fun AlertsScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.align(Alignment.End)
                             ) {
-                                Text("Permitir Notificaciones", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Text("Permitir Notificaciones", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
                             }
                         }
                     }
@@ -272,7 +272,7 @@ fun AlertsScreen(
                         Text(
                             text = "NOTIFICACIONES POR TASA (ALZAS / BAJAS)",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.ExtraBold,
                                 letterSpacing = 1.5.sp
                             ),
                             color = MaterialTheme.colorScheme.primary
@@ -285,7 +285,7 @@ fun AlertsScreen(
                     }
                     Text(
                         text = "Selecciona de qué tasas deseas recibir notificaciones automáticas en tu barra de estado cuando suba o baje su cotización:",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 2.dp)
                     )
@@ -453,7 +453,7 @@ fun AlertsScreen(
                                     )
                                     Text(
                                         text = alert.currencyName,
-                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
@@ -473,14 +473,14 @@ fun AlertsScreen(
 
                             Text(
                                 text = "Condición: ${if (isAbove) "Subió a más de" else "Bajó a menos de"} ${String.format(Locale.US, "%.2f", alert.targetPrice)} VES",
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
 
                             if (alert.triggeredPrice != null) {
                                 Text(
                                     text = "Precio registrado: ${String.format(Locale.US, "%.2f", alert.triggeredPrice)} VES",
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -488,7 +488,7 @@ fun AlertsScreen(
                             if (alert.triggeredAt != null) {
                                 Text(
                                     text = "Fecha: ${dateFormatter.format(Date(alert.triggeredAt))}",
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -501,7 +501,7 @@ fun AlertsScreen(
                                 ) {
                                     Text(
                                         text = "Nota: ${alert.note}",
-                                        style = MaterialTheme.typography.bodySmall,
+                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(8.dp)
                                     )
@@ -526,7 +526,7 @@ fun AlertsScreen(
                                         modifier = Modifier.size(14.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Reactivar", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Text("Reactivar", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
                                 }
 
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -554,7 +554,7 @@ fun AlertsScreen(
                     Text(
                         text = "ACTIVAS (${activeAlerts.size})",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 1.5.sp
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -600,7 +600,7 @@ fun AlertsScreen(
                                     )
                                     Text(
                                         text = alert.currencyName,
-                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
@@ -623,7 +623,7 @@ fun AlertsScreen(
                                 Column {
                                     Text(
                                         text = "Avisar cuando ${if (isAbove) "suba a más de" else "baje a menos de"}:",
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Text(
@@ -649,7 +649,7 @@ fun AlertsScreen(
                             if (alert.note.isNotEmpty()) {
                                 Text(
                                     text = "Nota: ${alert.note}",
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -664,7 +664,7 @@ fun AlertsScreen(
                     Text(
                         text = "PAUSADAS (${inactiveAlerts.size})",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 1.5.sp
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -696,12 +696,12 @@ fun AlertsScreen(
                             Column {
                                 Text(
                                     text = "${alert.currencyName} (${if (isAbove) ">" else "<"} ${String.format(Locale.US, "%.2f", alert.targetPrice)} VES)",
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
                                     text = "Pausada",
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                                 )
                             }
@@ -750,7 +750,7 @@ fun AlertsScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Nuevo Límite")
-                Text("Nuevo Límite", fontWeight = FontWeight.Bold)
+                Text("Nuevo Límite", fontWeight = FontWeight.ExtraBold)
             }
         }
     }
@@ -849,13 +849,13 @@ private fun CurrencyNotificationCard(
                     Column {
                         Text(
                             text = setting.currencyName,
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         if (currentRate != null) {
                             Text(
                                 text = "Actual: ${String.format(Locale.US, "%.2f", currentRate.priceVes)} VES",
-                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -886,7 +886,7 @@ private fun CurrencyNotificationCard(
                     // Selection of Rise (Alzas) & Fall (Bajas)
                     Text(
                         text = "Recibir avisos cuando:",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
@@ -902,7 +902,7 @@ private fun CurrencyNotificationCard(
                                 Text(
                                     text = "📈 Al subir precio",
                                     fontSize = 12.sp,
-                                    fontWeight = if (setting.notifyOnRise) FontWeight.Bold else FontWeight.Normal
+                                    fontWeight = if (setting.notifyOnRise) FontWeight.ExtraBold else FontWeight.Bold
                                 )
                             },
                             leadingIcon = if (setting.notifyOnRise) {
@@ -930,7 +930,7 @@ private fun CurrencyNotificationCard(
                                 Text(
                                     text = "📉 Al bajar precio",
                                     fontSize = 12.sp,
-                                    fontWeight = if (setting.notifyOnFall) FontWeight.Bold else FontWeight.Normal
+                                    fontWeight = if (setting.notifyOnFall) FontWeight.ExtraBold else FontWeight.Bold
                                 )
                             },
                             leadingIcon = if (setting.notifyOnFall) {
@@ -959,7 +959,7 @@ private fun CurrencyNotificationCard(
                     ) {
                         Text(
                             text = "Sensibilidad mínima:",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
@@ -975,7 +975,7 @@ private fun CurrencyNotificationCard(
                                 ) {
                                     Text(
                                         text = label,
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
                                         color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                     )
@@ -1007,7 +1007,7 @@ private fun CurrencyNotificationCard(
                         Text(
                             text = "🔔 Enviar notificación de prueba (${setting.symbol})",
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.ExtraBold
                         )
                     }
                 }
