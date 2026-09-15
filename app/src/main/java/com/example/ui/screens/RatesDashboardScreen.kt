@@ -156,7 +156,7 @@ fun RatesDashboardScreen(
                                 Text(
                                     text = "EN VIVO · BCV & P2P",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.ExtraBold,
                                         letterSpacing = 1.5.sp
                                     ),
                                     color = MaterialTheme.colorScheme.primary
@@ -275,7 +275,7 @@ fun RatesDashboardScreen(
                             )
                             Text(
                                 text = "${triggeredAlerts.first().currencyName} alcanzó ${String.format(Locale.US, "%.2f", triggeredAlerts.first().targetPrice)} VES. Toca para revisar.",
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -299,7 +299,7 @@ fun RatesDashboardScreen(
                     ) {
                         Text(
                             text = errorMessage,
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f)
                         )
@@ -374,7 +374,7 @@ fun RatesDashboardScreen(
                             Text(
                                 text = "BRECHA OFICIAL",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.ExtraBold,
                                     letterSpacing = 1.sp,
                                     fontSize = 10.sp
                                 ),
@@ -422,7 +422,7 @@ fun RatesDashboardScreen(
                             Text(
                                 text = "MODO DE DATOS",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.ExtraBold,
                                     letterSpacing = 1.sp,
                                     fontSize = 10.sp
                                 ),
@@ -452,7 +452,7 @@ fun RatesDashboardScreen(
                     Text(
                         text = "OTRAS COTIZACIONES",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 1.5.sp
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant

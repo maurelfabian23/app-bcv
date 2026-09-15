@@ -125,7 +125,7 @@ fun ChartHistoryScreen(
                     Text(
                         text = "HISTORIAL Y ANÁLISIS",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 1.8.sp
                         ),
                         color = MaterialTheme.colorScheme.primary,
@@ -173,7 +173,7 @@ fun ChartHistoryScreen(
                         text = {
                             Text(
                                 text = rate.name,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
                                 color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         },
@@ -197,7 +197,7 @@ fun ChartHistoryScreen(
                         label = {
                             Text(
                                 text = option.label,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold
                             )
                         },
                         shape = RoundedCornerShape(100.dp),
@@ -255,7 +255,7 @@ fun ChartHistoryScreen(
                     Text(
                         text = "RESUMEN DEL PERÍODO (${selectedTimeframe.label})",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 1.5.sp
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -268,7 +268,7 @@ fun ChartHistoryScreen(
                         Column {
                             Text(
                                 text = "Variación Período",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Row(
@@ -283,7 +283,7 @@ fun ChartHistoryScreen(
                                 )
                                 Text(
                                     text = String.format(Locale.US, "%+.2f VES (%+.2f%%)", metrics.periodDiff, metrics.periodPct),
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.ExtraBold),
                                     color = if (metrics.periodDiff >= 0) BullishGreen else BearishRed
                                 )
                             }
@@ -292,12 +292,12 @@ fun ChartHistoryScreen(
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
                                 text = "Promedio",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
                                 text = String.format(Locale.US, "%.2f VES", metrics.avgPrice),
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.ExtraBold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
@@ -312,12 +312,12 @@ fun ChartHistoryScreen(
                         Column {
                             Text(
                                 text = "Máximo Registrado",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
                                 text = String.format(Locale.US, "%.2f VES", metrics.maxPrice),
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.ExtraBold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
@@ -325,12 +325,12 @@ fun ChartHistoryScreen(
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
                                 text = "Mínimo Registrado",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
                                 text = String.format(Locale.US, "%.2f VES", metrics.minPrice),
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.ExtraBold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
@@ -349,15 +349,15 @@ fun ChartHistoryScreen(
                 Text(
                     text = "REGISTRO DIARIO",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 1.5.sp
                     ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = "${cleanHistory.size} registros",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
                 )
             }
         }
@@ -386,19 +386,19 @@ fun ChartHistoryScreen(
                     Column {
                         Text(
                             text = point.dateFormatted,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = activeRate?.name ?: "Tasa",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
                     Text(
                         text = String.format(Locale.US, "%.2f VES", point.priceVes),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }

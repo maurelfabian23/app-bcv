@@ -98,7 +98,7 @@ fun CreateAlertDialog(
             ) {
                 Text(
                     text = "Selecciona la divisa y el precio umbral para notificarte.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
@@ -106,7 +106,7 @@ fun CreateAlertDialog(
                 Text(
                     text = "Divisa a monitorear:",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 1.2.sp
                     ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -132,7 +132,7 @@ fun CreateAlertDialog(
                                 )
                             },
                             shape = RoundedCornerShape(100.dp),
-                            label = { Text(rate.symbol, fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal) },
+                            label = { Text(rate.symbol, fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                                 selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -156,12 +156,12 @@ fun CreateAlertDialog(
                     ) {
                         Text(
                             text = "Precio actual de referencia:",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
                             text = String.format(Locale.US, "%.2f VES", currentPrice),
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -171,7 +171,7 @@ fun CreateAlertDialog(
                 Text(
                     text = "Condición de disparo:",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 1.2.sp
                     ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -209,7 +209,7 @@ fun CreateAlertDialog(
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "Cuando Suba a",
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
                                 color = if (isAbove) BullishGreen else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -244,7 +244,7 @@ fun CreateAlertDialog(
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "Cuando Baje a",
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
                                 color = if (isBelow) BearishRed else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -258,7 +258,7 @@ fun CreateAlertDialog(
                         targetPriceText = it
                         errorMessage = null
                     },
-                    label = { Text("Precio objetivo (VES)") },
+                    label = { Text("Precio objetivo (VES)", fontWeight = FontWeight.SemiBold) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -266,7 +266,7 @@ fun CreateAlertDialog(
                         .fillMaxWidth()
                         .testTag("input_target_price"),
                     isError = errorMessage != null,
-                    supportingText = errorMessage?.let { { Text(it, color = MaterialTheme.colorScheme.error) } }
+                    supportingText = errorMessage?.let { { Text(it, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold) } }
                 )
 
                 // Quick percentage shortcuts
@@ -288,7 +288,7 @@ fun CreateAlertDialog(
                             Text(
                                 text = "${if (multiplier > 0) "+" else "-"}${(pct * 100).toInt()}%",
                                 fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.ExtraBold
                             )
                         }
                     }
@@ -298,7 +298,7 @@ fun CreateAlertDialog(
                 OutlinedTextField(
                     value = noteText,
                     onValueChange = { noteText = it },
-                    label = { Text("Nota opcional (ej: Comprar insumos)") },
+                    label = { Text("Nota opcional (ej: Comprar insumos)", fontWeight = FontWeight.SemiBold) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
@@ -329,7 +329,7 @@ fun CreateAlertDialog(
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.testTag("btn_save_alert")
             ) {
-                Text("Crear Alerta", fontWeight = FontWeight.Bold)
+                Text("Crear Alerta", fontWeight = FontWeight.ExtraBold)
             }
         },
         dismissButton = {
@@ -337,7 +337,7 @@ fun CreateAlertDialog(
                 onClick = onDismiss,
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text("Cancelar")
+                Text("Cancelar", fontWeight = FontWeight.Bold)
             }
         }
     )

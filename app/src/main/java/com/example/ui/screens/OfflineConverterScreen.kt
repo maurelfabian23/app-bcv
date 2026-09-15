@@ -139,7 +139,7 @@ fun OfflineConverterScreen(
                     Text(
                         text = "CONVERTIDOR OFFLINE",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 1.8.sp
                         ),
                         color = MaterialTheme.colorScheme.primary,
@@ -191,14 +191,14 @@ fun OfflineConverterScreen(
                         Text(
                             text = "MODO SIN CONEXIÓN GARANTIZADO",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.ExtraBold,
                                 letterSpacing = 1.2.sp
                             ),
                             color = BullishGreen
                         )
                         Text(
                             text = "Última tasa sincronizada: $lastUpdateFormatted",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -227,7 +227,7 @@ fun OfflineConverterScreen(
                     Text(
                         text = "ENTREGAS:",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 1.2.sp
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -250,7 +250,7 @@ fun OfflineConverterScreen(
                                 label = {
                                     Text(
                                         text = opt.name,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                        fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
                                         fontSize = 12.sp
                                     )
                                 },
@@ -278,7 +278,7 @@ fun OfflineConverterScreen(
                         },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        textStyle = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                        textStyle = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -327,7 +327,7 @@ fun OfflineConverterScreen(
                     Text(
                         text = "RECIBES:",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 1.2.sp
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -350,7 +350,7 @@ fun OfflineConverterScreen(
                                 label = {
                                     Text(
                                         text = opt.name,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                        fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
                                         fontSize = 12.sp
                                     )
                                 },
@@ -380,6 +380,7 @@ fun OfflineConverterScreen(
                             Text(
                                 text = "RESULTADO ESTIMADO",
                                 style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.ExtraBold,
                                     letterSpacing = 1.2.sp,
                                     fontSize = 9.sp
                                 ),
@@ -413,14 +414,14 @@ fun OfflineConverterScreen(
                                 Text(
                                     text = targetCurrency.symbol,
                                     style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.ExtraBold,
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                 )
                             }
                             Text(
                                 text = "1 ${sourceCurrency.symbol} = ${String.format(Locale.US, "%.4f", converterState.exchangeRateUsed)} ${targetCurrency.symbol}",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                             )
                         }
@@ -430,7 +431,7 @@ fun OfflineConverterScreen(
                     Text(
                         text = "AÑADIR RÁPIDO:",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 1.sp
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -453,7 +454,7 @@ fun OfflineConverterScreen(
                                 Text(
                                     text = "+${addAmt.toInt()}",
                                     fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.ExtraBold
                                 )
                             }
                         }
@@ -473,14 +474,14 @@ fun OfflineConverterScreen(
                 Text(
                     text = "COMPARATIVA SIMULTÁNEA",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 1.5.sp
                     ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = "Equivalencia en todos los mercados disponibles:",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -511,19 +512,19 @@ fun OfflineConverterScreen(
                     Column {
                         Text(
                             text = r.name,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = "@ ${String.format(Locale.US, "%.2f", r.priceVes)} Bs / ${r.symbol}",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
                             text = String.format(Locale.US, "%.2f %s", equiv, r.symbol),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -554,12 +555,12 @@ fun OfflineConverterScreen(
                         Column {
                             Text(
                                 text = "Total en Bolívares (VES)",
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.ExtraBold),
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Text(
                                 text = "Base de cálculo equivalente",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                             )
                         }

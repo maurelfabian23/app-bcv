@@ -179,7 +179,7 @@ fun RateCard(
                         Text(
                             text = "TASA OFICIAL DESTACADA",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.ExtraBold,
                                 letterSpacing = 2.sp
                             ),
                             color = heroContentColor.copy(alpha = 0.7f)
@@ -288,7 +288,7 @@ fun RateCard(
                 ) {
                     Text(
                         text = "Act: $lastUpdatedStr",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                         color = heroContentColor.copy(alpha = 0.8f)
                     )
 
@@ -400,7 +400,7 @@ fun RateCard(
                                     else -> "Bs"
                                 },
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.ExtraBold,
                                     fontSize = if (rate.currencyId == "USDT_OKX") 11.sp else 18.sp
                                 ),
                                 color = badgeContentColor
@@ -410,13 +410,13 @@ fun RateCard(
                         Column {
                             Text(
                                 text = rate.name,
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = rate.source.uppercase(),
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.ExtraBold,
                                     letterSpacing = 1.sp,
                                     fontSize = 10.sp
                                 ),
@@ -453,7 +453,7 @@ fun RateCard(
                             ) { change ->
                                 Text(
                                     text = String.format(Locale.US, "%+.2f%%", change),
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
                                     color = trendColor
                                 )
                             }
@@ -521,7 +521,7 @@ fun RateCard(
                 ) {
                     Text(
                         text = "Act: $lastUpdatedStr",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                     )
 

@@ -210,7 +210,7 @@ fun MainAppContent(viewModel: RatesViewModel) {
                         label = {
                             Text(
                                 text = destination.title,
-                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
                                 fontSize = 11.sp
                             )
                         },
@@ -316,7 +316,7 @@ fun MainAppContent(viewModel: RatesViewModel) {
                 ) {
                     Text(
                         text = "Configuración & Opciones",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     IconButton(onClick = { showSettingsSheet = false }) {
@@ -328,7 +328,7 @@ fun MainAppContent(viewModel: RatesViewModel) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         text = "Apariencia (Modo Oscuro)",
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -342,7 +342,7 @@ fun MainAppContent(viewModel: RatesViewModel) {
                                 shape = SegmentedButtonDefaults.itemShape(index = index, count = modes.size),
                                 onClick = { viewModel.setThemeMode(mode) },
                                 selected = themeMode == mode,
-                                label = { Text(label, fontSize = 12.sp) }
+                                label = { Text(label, fontSize = 12.sp, fontWeight = if (themeMode == mode) FontWeight.ExtraBold else FontWeight.Bold) }
                             )
                         }
                     }
@@ -366,12 +366,12 @@ fun MainAppContent(viewModel: RatesViewModel) {
                                 Column {
                                     Text(
                                         text = "Color dinámico (Material You)",
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
                                         text = "Adapta la paleta de la interfaz al fondo de pantalla de tu dispositivo (Android 12+)",
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -405,12 +405,12 @@ fun MainAppContent(viewModel: RatesViewModel) {
                         Column {
                             Text(
                                 text = "Ahorro de Datos Máximo",
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = "Optimiza llamadas de red y usa el caché local SQLite",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -447,13 +447,13 @@ fun MainAppContent(viewModel: RatesViewModel) {
                             )
                             Text(
                                 text = "Fuentes de Información",
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                         Text(
                             text = "• Dólar & Euro: Banco Central de Venezuela (Oficial)\n• USDT Binance: Cotizaciones P2P / Spot\n• USDT OKX: Mercado P2P OKX\n• Gráficos & Historial: Base de datos local Room",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
