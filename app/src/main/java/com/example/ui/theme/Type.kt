@@ -2,14 +2,45 @@ package com.example.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.example.R
 
-// Native SansSerif Typography with Solid Weight Hierarchy
-// Using FontFamily.SansSerif ensures offline resilience, instant zero-latency rendering,
-// and consistent bold/semibold/extrabold weights across all devices and Android OEMs.
-val fontFamily = FontFamily.SansSerif
+// Google Sans Flex Variable Font Family (Offline Embedded Resource)
+// Using local R.font.google_sans_flex ensures offline resilience, instant zero-latency rendering,
+// and consistent typography across all devices and Android OEMs.
+val GoogleSansFlex = FontFamily(
+    Font(
+        resId = R.font.google_sans_flex,
+        weight = FontWeight.Normal,
+        variationSettings = FontVariation.Settings(FontVariation.weight(400))
+    ),
+    Font(
+        resId = R.font.google_sans_flex,
+        weight = FontWeight.Medium,
+        variationSettings = FontVariation.Settings(FontVariation.weight(500))
+    ),
+    Font(
+        resId = R.font.google_sans_flex,
+        weight = FontWeight.SemiBold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(600))
+    ),
+    Font(
+        resId = R.font.google_sans_flex,
+        weight = FontWeight.Bold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(700))
+    ),
+    Font(
+        resId = R.font.google_sans_flex,
+        weight = FontWeight.ExtraBold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(800))
+    )
+)
+
+val fontFamily = GoogleSansFlex
 
 
 // Material 3 Expressive Typography
