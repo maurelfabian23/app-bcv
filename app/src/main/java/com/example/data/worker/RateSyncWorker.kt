@@ -37,7 +37,7 @@ class RateSyncWorker(
                 notificationPreferences = notificationPreferences
             )
 
-            val refreshResult = repository.refreshRates()
+            val refreshResult = repository.refreshRates(fromBackgroundSchedule = true)
             if (refreshResult.isSuccess) {
                 Result.success()
             } else {

@@ -9,8 +9,10 @@ import com.example.data.local.AlertEntity
 import com.example.data.local.AppDatabase
 import com.example.data.local.HistoricalRateEntity
 import com.example.data.local.RateEntity
+import com.example.data.notifications.BatteryOptimizationHelper
 import com.example.data.notifications.NotificationHelper
 import com.example.data.notifications.NotificationPreferences
+import com.example.data.notifications.RateAlarmScheduler
 import com.example.data.notifications.RateNotificationSetting
 import com.example.data.repository.RateRepository
 import com.example.data.worker.RateSyncWorker
@@ -107,6 +109,7 @@ class RatesViewModel(application: Application) : AndroidViewModel(application) {
             loadHistoryForCurrentChart()
             refreshRates(silent = true)
             RateSyncWorker.schedulePeriodicSync(getApplication(), intervalMinutes = 30)
+            RateAlarmScheduler.scheduleAllAlarms(getApplication())
         }
     }
 
@@ -320,6 +323,26 @@ class RatesViewModel(application: Application) : AndroidViewModel(application) {
 
     fun syncNowInBackground() {
         RateSyncWorker.syncImmediately(getApplication())
+    }
+
+    fun sendTestBcvMorningNotification() {
+        notificationHelper.sendTestBcvMorningNotification()
+    }
+
+    fun sendTestUsdtScheduledNotification() {
+        notificationHelper.sendTestUsdtScheduledNotification()
+    }
+
+    fun isIgnoringBatteryOptimizations(): Boolean {
+        return BatteryOptimizationHelper.isIgnoringBatteryOptimizations(getApplication())
+    }
+
+    fun requestIgnoreBatteryOptimizations() {
+        BatteryOptimizationHelper.requestIgnoreBatteryOptimizations(getApplication())
+    }
+
+    fun rescheduleAllAlarms() {
+        RateAlarmScheduler.scheduleAllAlarms(getApplication())
     }
 }
 
