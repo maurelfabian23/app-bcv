@@ -119,6 +119,10 @@ fun AlertsScreen(
         )
     }
 
+    var isBatteryIgnoring by remember {
+        mutableStateOf(viewModel.isIgnoringBatteryOptimizations())
+    }
+
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
@@ -261,6 +265,71 @@ fun AlertsScreen(
                 }
             }
 
+            // Banner de optimización de batería
+            if (!isBatteryIgnoring) {
+                item(key = "battery_optimization_banner", contentType = "banner") {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.35f)
+                        ),
+                        border = CardDefaults.outlinedCardBorder().copy(
+                            brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.5f))
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.2f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Settings,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.tertiary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Avisos en Segundo Plano (Sin Restricciones)",
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = "Para que las notificaciones a las 8:00 AM y cada 2 horas lleguen con la pantalla apagada o la app cerrada, desactiva la optimización de batería.",
+                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Button(
+                                onClick = {
+                                    viewModel.requestIgnoreBatteryOptimizations()
+                                    isBatteryIgnoring = viewModel.isIgnoringBatteryOptimizations()
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.align(Alignment.End)
+                            ) {
+                                Text("Ajustar Batería", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                            }
+                        }
+                    }
+                }
+            }
+
             // SECTION 1: NOTIFICACIONES AUTOMÁTICAS DE VARIACIÓN (ALZAS Y BAJAS)
             item(key = "section_1_header", contentType = "section_header") {
                 Column(modifier = Modifier.padding(top = 4.dp)) {
@@ -321,41 +390,92 @@ fun AlertsScreen(
             item(key = "background_sync_info_card", contentType = "info_card") {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
                     ),
                     border = CardDefaults.outlinedCardBorder().copy(
-                        brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                        brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
                     )
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Tune,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = "⏰ Horarios Programados en Segundo Plano",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+
                         Text(
-                            text = "⚡ Segundo Plano & Optimización de Batería",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "La aplicación sincroniza automáticamente cada 30 min mediante WorkManager con la app cerrada. Si tu teléfono es Xiaomi (MIUI/HyperOS), Huawei o Samsung, asegúrate de habilitar 'Inicio Automático' y configurar 'Ahorro de batería sin restricciones' para esta app en los Ajustes de Android.",
-                            style = MaterialTheme.typography.bodySmall,
+                            text = "• 🏛️ Dólar & Euro BCV: Lunes a Viernes a las 8:00 AM (Apertura oficial del mercado).\n• 🪙 USDT Binance & OKX: Todos los días cada 2 horas de 8:00 AM a 10:00 PM.\n• 🌙 Madrugadas Silenciosas: No se envían notificaciones entre las 10:00 PM y las 8:00 AM para proteger tu descanso.",
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium, lineHeight = 20.sp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasPostNotificationPermission) {
+                                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        viewModel.sendTestBcvMorningNotification()
+                                        Toast.makeText(context, "Notificación BCV 8:00 AM enviada.", Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                            ) {
+                                Text("Probar BCV (8 AM)", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                            }
+
+                            OutlinedButton(
+                                onClick = {
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasPostNotificationPermission) {
+                                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        viewModel.sendTestUsdtScheduledNotification()
+                                        Toast.makeText(context, "Notificación USDT enviada.", Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                            ) {
+                                Text("Probar USDT (2H)", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                            }
+                        }
+
                         OutlinedButton(
                             onClick = {
+                                viewModel.rescheduleAllAlarms()
                                 RateSyncWorker.syncImmediately(context)
-                                Toast.makeText(context, "Sincronización en segundo plano solicitada.", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "Alarmas y sincronización reprogramadas con éxito.", Toast.LENGTH_SHORT).show()
                             },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Disparar sincronización de fondo ahora", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text("Sincronizar ahora & Reprogramar Alarmas", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

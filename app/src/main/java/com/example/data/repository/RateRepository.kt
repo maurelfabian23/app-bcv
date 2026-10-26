@@ -266,7 +266,7 @@ class RateRepository(
      * Refreshes rates from remote API with minimum data consumption.
      * Updates Room database and triggers user price notifications.
      */
-    suspend fun refreshRates(): Result<List<RateEntity>> = withContext(Dispatchers.IO) {
+    suspend fun refreshRates(fromBackgroundSchedule: Boolean = false): Result<List<RateEntity>> = withContext(Dispatchers.IO) {
         try {
             val now = System.currentTimeMillis()
             // Execute remote API calls concurrently to minimize latency
@@ -444,7 +444,11 @@ class RateRepository(
             }
 
             // Check rate rise/fall subscriptions and send real notifications
-            checkRateChangeSubscriptions(currentRates, updatedRates)
+            if (fromBackgroundSchedule) {
+                checkRateChangeSubscriptions(currentRates, updatedRates)
+            } else {
+                initializeLastNotifiedPricesSilently(updatedRates)
+            }
 
             // Check custom threshold alerts
             checkAlerts(updatedRates)
@@ -456,6 +460,17 @@ class RateRepository(
                 Result.success(fallbackRates)
             } else {
                 Result.failure(e)
+            }
+        }
+    }
+
+    private suspend fun initializeLastNotifiedPricesSilently(rates: List<RateEntity>) {
+        if (notificationPreferences == null) return
+        val settingsMap = notificationPreferences.getSettingsSuspend().associateBy { it.currencyId }
+        for (rate in rates) {
+            val setting = settingsMap[rate.currencyId] ?: continue
+            if (setting.lastNotifiedPrice <= 0.0) {
+                notificationPreferences.updateLastNotifiedPriceSuspend(rate.currencyId, rate.priceVes)
             }
         }
     }
@@ -472,18 +487,14 @@ class RateRepository(
             val setting = settingsMap[newRate.currencyId] ?: continue
             if (!setting.isEnabled) continue
 
-            val oldRate = oldRates[newRate.currencyId]
-            val previousPrice = if (setting.lastNotifiedPrice > 0.0) {
-                setting.lastNotifiedPrice
-            } else {
-                oldRate?.previousClose ?: oldRate?.priceVes ?: 0.0
-            }
-
-            // If lastNotifiedPrice hasn't been initialized yet, initialize it
+            // Si es la primera vez que se evalúa la tasa, guardamos la base y continuamos
+            // para no disparar notificaciones masivas de golpe
             if (setting.lastNotifiedPrice <= 0.0) {
                 notificationPreferences.updateLastNotifiedPriceSuspend(newRate.currencyId, newRate.priceVes)
+                continue
             }
 
+            val previousPrice = setting.lastNotifiedPrice
             if (previousPrice <= 0.0 || previousPrice == newRate.priceVes) continue
 
             val delta = newRate.priceVes - previousPrice
