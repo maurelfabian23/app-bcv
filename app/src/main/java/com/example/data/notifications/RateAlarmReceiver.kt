@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.PowerManager
 import android.util.Log
-import com.example.data.local.AppDatabase
+import com.example.data.preferences.AppPreferences
 import com.example.data.repository.RateRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,20 +49,19 @@ class RateAlarmReceiver : BroadcastReceiver() {
                 }
 
                 // 2. Conectar con base de datos y preferencias
-                val database = AppDatabase.getDatabase(context)
                 val notificationHelper = NotificationHelper(context)
                 val notificationPreferences = NotificationPreferences(context)
-
-                val repository = RateRepository(
-                    rateDao = database.rateDao(),
-                    alertDao = database.alertDao(),
-                    notificationHelper = notificationHelper,
-                    notificationPreferences = notificationPreferences
-                )
+                val repository = RateRepository.create(context, notificationHelper, notificationPreferences)
+                val lowDataMode = AppPreferences(context).isLowDataMode()
 
                 // 3. Sincronizar cotizaciones desde las APIs oficiales
-                val refreshResult = repository.refreshRates(fromBackgroundSchedule = true)
-                val updatedRates = refreshResult.getOrNull() ?: database.rateDao().getAllRatesList()
+                val refreshResult = repository.refreshRates(
+                    fromBackgroundSchedule = true,
+                    lowDataMode = lowDataMode
+                )
+                // Solo se notifican precios frescos: sin conexión no se envía un valor desactualizado
+                // presentado como si fuera actual.
+                val updatedRates = refreshResult.updatedRates
 
                 // 4. Emitir la notificación programada correspondiente
                 if (notificationHelper.hasNotificationPermission()) {

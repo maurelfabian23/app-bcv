@@ -1,12 +1,10 @@
 package com.example.ui.viewmodel
 
 import android.app.Application
-import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.AlertDirection
 import com.example.data.local.AlertEntity
-import com.example.data.local.AppDatabase
 import com.example.data.local.HistoricalRateEntity
 import com.example.data.local.RateEntity
 import com.example.data.notifications.BatteryOptimizationHelper
@@ -14,17 +12,27 @@ import com.example.data.notifications.NotificationHelper
 import com.example.data.notifications.NotificationPreferences
 import com.example.data.notifications.RateAlarmScheduler
 import com.example.data.notifications.RateNotificationSetting
+import com.example.data.preferences.AppPreferences
 import com.example.data.repository.RateRepository
+import com.example.data.repository.RefreshStatus
+import com.example.data.util.MoneyMath
 import com.example.data.worker.RateSyncWorker
 import com.example.ui.theme.ThemeMode
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
-import kotlin.math.round
 
 enum class TimeframeOption(val label: String, val days: Int) {
     DAYS_7("7D", 7),
@@ -37,22 +45,54 @@ data class ConverterState(
     val amountInput: String = "100",
     val sourceCurrencyId: String = "USD_BCV", // "VES" or rate currencyId
     val targetCurrencyId: String = "VES",
-    val convertedAmount: Double = 6580.0,
-    val exchangeRateUsed: Double = 65.80,
-    val lastUpdatedTimestamp: Long = System.currentTimeMillis()
+    val convertedAmount: Double = 0.0,
+    val exchangeRateUsed: Double = 0.0,
+    /** Fecha de la tasa más antigua usada en la conversión; 0 si aún no hay tasas guardadas. */
+    val lastUpdatedTimestamp: Long = 0L
 )
 
+/**
+ * Cálculo puro del conversor (origen → VES → destino) con [BigDecimal] y redondeo HALF_EVEN.
+ * Si falta alguna tasa no se asume 1.0: el resultado queda en 0 hasta que haya datos reales.
+ */
+object ConverterCalculator {
+    fun calculate(state: ConverterState, rates: List<RateEntity>): ConverterState {
+        val byId = rates.associateBy { it.currencyId }
+        val sourceRate = rateInVes(state.sourceCurrencyId, byId)
+        val targetRate = rateInVes(state.targetCurrencyId, byId)
+
+        val amount = MoneyMath.parseDecimal(state.amountInput) ?: BigDecimal.ZERO
+        val converted = MoneyMath.convert(amount, sourceRate, targetRate)
+        val effective = MoneyMath.effectiveRate(sourceRate, targetRate)
+        val latestUpdate = listOfNotNull(
+            byId[state.sourceCurrencyId]?.lastUpdated,
+            byId[state.targetCurrencyId]?.lastUpdated
+        ).minOrNull() ?: 0L
+
+        return state.copy(
+            convertedAmount = converted?.toDouble() ?: 0.0,
+            exchangeRateUsed = effective?.toDouble() ?: 0.0,
+            lastUpdatedTimestamp = latestUpdate
+        )
+    }
+
+    private fun rateInVes(currencyId: String, byId: Map<String, RateEntity>): Double? =
+        if (currencyId == "VES") 1.0 else byId[currencyId]?.priceVes
+}
+
 class RatesViewModel(application: Application) : AndroidViewModel(application) {
-    private val database = AppDatabase.getDatabase(application)
     val notificationHelper = NotificationHelper(application)
     val notificationPreferences = NotificationPreferences(application)
+    private val appPreferences = AppPreferences(application)
 
-    private val repository = RateRepository(
-        rateDao = database.rateDao(),
-        alertDao = database.alertDao(),
+    private val repository = RateRepository.create(
+        context = application,
         notificationHelper = notificationHelper,
         notificationPreferences = notificationPreferences
     )
+
+    // Lectura inicial síncrona (DataStore, unos ms) para no mostrar un parpadeo de tema al arrancar.
+    private val initialSettings = runBlocking(Dispatchers.IO) { appPreferences.getSettings() }
 
     val ratesState: StateFlow<List<RateEntity>> = repository.ratesFlow
         .stateIn(
@@ -76,8 +116,12 @@ class RatesViewModel(application: Application) : AndroidViewModel(application) {
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
 
-    private val _lastRefreshTimestamp = MutableStateFlow(System.currentTimeMillis())
+    /** Fecha de la tasa guardada más antigua; 0 mientras no haya datos reales. */
+    private val _lastRefreshTimestamp = MutableStateFlow(0L)
     val lastRefreshTimestamp: StateFlow<Long> = _lastRefreshTimestamp.asStateFlow()
+
+    /** Última lista de tasas emitida por Room; base del cálculo del conversor. */
+    private var latestRates: List<RateEntity> = emptyList()
 
     // Chart Screen State
     private val _selectedChartCurrencyId = MutableStateFlow("USD_BCV")
@@ -93,19 +137,33 @@ class RatesViewModel(application: Application) : AndroidViewModel(application) {
     private val _converterState = MutableStateFlow(ConverterState())
     val converterState: StateFlow<ConverterState> = _converterState.asStateFlow()
 
-    // Preferences
-    private val _themeMode = MutableStateFlow(ThemeMode.SYSTEM)
-    val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
+    // Preferences (persistidas con DataStore)
+    val themeMode: StateFlow<ThemeMode> = appPreferences.settingsFlow
+        .map { it.themeMode }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, initialSettings.themeMode)
 
-    private val _dynamicColor = MutableStateFlow(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
-    val dynamicColor: StateFlow<Boolean> = _dynamicColor.asStateFlow()
+    val dynamicColor: StateFlow<Boolean> = appPreferences.settingsFlow
+        .map { it.dynamicColor }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, initialSettings.dynamicColor)
 
-    private val _lowDataMode = MutableStateFlow(true)
-    val lowDataMode: StateFlow<Boolean> = _lowDataMode.asStateFlow()
+    val lowDataMode: StateFlow<Boolean> = appPreferences.settingsFlow
+        .map { it.lowDataMode }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, initialSettings.lowDataMode)
 
     init {
+        // Mantiene el conversor y la fecha de última actualización alineados con lo guardado en Room.
         viewModelScope.launch {
-            repository.initializeDefaultDataIfNeeded()
+            repository.ratesFlow.collect { rates ->
+                latestRates = rates
+                _lastRefreshTimestamp.value = rates.minOfOrNull { it.lastUpdated } ?: 0L
+                updateConverterCalculation()
+            }
+        }
+        viewModelScope.launch {
+            repository.initializeData(lowDataMode = lowDataMode.value)
             loadHistoryForCurrentChart()
             refreshRates(silent = true)
             RateSyncWorker.schedulePeriodicSync(getApplication(), intervalMinutes = 30)
@@ -114,35 +172,49 @@ class RatesViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setThemeMode(mode: ThemeMode) {
-        _themeMode.value = mode
+        viewModelScope.launch { appPreferences.setThemeMode(mode) }
     }
 
     fun setDynamicColor(enabled: Boolean) {
-        _dynamicColor.value = enabled
+        viewModelScope.launch { appPreferences.setDynamicColor(enabled) }
     }
 
     fun toggleLowDataMode() {
-        _lowDataMode.value = !_lowDataMode.value
+        val newValue = !lowDataMode.value
+        viewModelScope.launch { appPreferences.setLowDataMode(newValue) }
     }
 
+    /**
+     * @param silent `true` para refrescos automáticos (sin spinner ni mensajes, salvo que no haya
+     * ningún dato guardado). Un refresco manual (`silent = false`) ignora el intervalo mínimo
+     * del modo ahorro de datos.
+     */
     fun refreshRates(silent: Boolean = false) {
         viewModelScope.launch {
             if (!silent) _isRefreshing.value = true
             _errorMessage.value = null
 
-            val result = repository.refreshRates()
-            if (result.isSuccess) {
-                _lastRefreshTimestamp.value = System.currentTimeMillis()
+            val result = repository.refreshRates(lowDataMode = lowDataMode.value, force = !silent)
+            if (result.status != RefreshStatus.OFFLINE) {
                 loadHistoryForCurrentChart()
-                updateConverterCalculation()
-            } else {
-                if (!silent) {
-                    _errorMessage.value = "Modo sin conexión: mostrando últimos datos guardados."
+            }
+            if (!silent || result.rates.isEmpty()) {
+                _errorMessage.value = when {
+                    result.status == RefreshStatus.OFFLINE && result.rates.isEmpty() ->
+                        "Sin conexión y sin datos guardados. Conéctate a internet para obtener las tasas."
+                    result.status == RefreshStatus.OFFLINE ->
+                        "Sin conexión: mostrando los últimos datos guardados (${formatTimestamp(result.rates.minOf { it.lastUpdated })})."
+                    result.status == RefreshStatus.PARTIAL ->
+                        "No se pudo actualizar: ${result.failedSources.joinToString(", ")}. Se muestran los últimos valores guardados."
+                    else -> null
                 }
             }
             _isRefreshing.value = false
         }
     }
+
+    private fun formatTimestamp(timestamp: Long): String =
+        SimpleDateFormat("dd/MM hh:mm a", Locale.getDefault()).format(Date(timestamp))
 
     fun clearError() {
         _errorMessage.value = null
@@ -170,7 +242,7 @@ class RatesViewModel(application: Application) : AndroidViewModel(application) {
 
     // Converter actions
     fun setConverterInput(amount: String) {
-        _converterState.value = _converterState.value.copy(amountInput = amount)
+        _converterState.value = _converterState.value.copy(amountInput = MoneyMath.sanitizeDecimalInput(amount))
         updateConverterCalculation()
     }
 
@@ -212,11 +284,12 @@ class RatesViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun addPresetToConverter(increment: Double) {
-        val currentVal = _converterState.value.amountInput.toDoubleOrNull() ?: 0.0
-        val newVal = currentVal + increment
-        _converterState.value = _converterState.value.copy(
-            amountInput = if (newVal % 1.0 == 0.0) newVal.toLong().toString() else String.format(Locale.US, "%.2f", newVal)
-        )
+        val currentVal = MoneyMath.parseDecimal(_converterState.value.amountInput) ?: BigDecimal.ZERO
+        val newVal = currentVal.add(BigDecimal.valueOf(increment))
+            .setScale(2, RoundingMode.HALF_EVEN)
+            .stripTrailingZeros()
+        val text = if (newVal.scale() <= 0) newVal.toBigInteger().toString() else newVal.toPlainString()
+        _converterState.value = _converterState.value.copy(amountInput = MoneyMath.sanitizeDecimalInput(text))
         updateConverterCalculation()
     }
 
@@ -226,27 +299,7 @@ class RatesViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun updateConverterCalculation() {
-        val current = _converterState.value
-        val amount = current.amountInput.toDoubleOrNull() ?: 0.0
-        val rates = ratesState.value.associateBy { it.currencyId }
-
-        val rateSource = if (current.sourceCurrencyId == "VES") 1.0 else (rates[current.sourceCurrencyId]?.priceVes ?: 1.0)
-        val rateTarget = if (current.targetCurrencyId == "VES") 1.0 else (rates[current.targetCurrencyId]?.priceVes ?: 1.0)
-
-        // Convert source -> VES -> Target
-        val amountInVes = amount * rateSource
-        val finalTargetAmount = if (rateTarget > 0) amountInVes / rateTarget else 0.0
-
-        val effectiveRate = if (rateTarget > 0) rateSource / rateTarget else 1.0
-        val latestUpdate = rates[current.sourceCurrencyId]?.lastUpdated
-            ?: rates[current.targetCurrencyId]?.lastUpdated
-            ?: System.currentTimeMillis()
-
-        _converterState.value = current.copy(
-            convertedAmount = round(finalTargetAmount * 10000.0) / 10000.0,
-            exchangeRateUsed = round(effectiveRate * 10000.0) / 10000.0,
-            lastUpdatedTimestamp = latestUpdate
-        )
+        _converterState.value = ConverterCalculator.calculate(_converterState.value, latestRates)
     }
 
     // Alert actions

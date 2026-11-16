@@ -8,9 +8,10 @@ Aplicación Android nativa desarrollada con **Kotlin** y **Jetpack Compose** par
 
 - **📊 Dashboard de Tasas en Vivo**:
   - Tasa Oficial Dólar BCV y Euro BCV.
-  - Tasa P2P de USDT en Binance y OKX (~930+ Bs/USDT).
+  - Tasa P2P de USDT para Binance y OKX, **estimada** a partir de una referencia de mercado (Yadio / dólar paralelo ±0,2%); no se consulta directamente a los exchanges.
   - Cálculo de diferencial y spread en tiempo real con respecto a la tasa oficial.
-  - Indicadores de máximos y mínimos diarios (24h).
+  - Indicadores de máximo y mínimo del día en curso.
+  - Sin datos inventados: si no hay conexión ni datos guardados, la app lo indica en vez de mostrar precios de ejemplo.
 
 - **🔔 Notificaciones y Alertas Seleccionables**:
   - Notificaciones en la barra de estado de Android ante subidas (📈) o bajadas (📉) de precio.
@@ -19,14 +20,15 @@ Aplicación Android nativa desarrollada con **Kotlin** y **Jetpack Compose** par
   - Alertas personalizadas de precio objetivo con notas.
 
 - **📈 Historial y Gráficos Interactivos**:
-  - Gráficos de evolución temporal en rangos de 7 días, 1 mes, 3 meses, 6 meses y 1 año.
+  - Gráficos de evolución temporal en rangos de 7, 15, 30 y 60 días.
   - Inspección de precios en el gráfico al toque.
   - Métricas de rendimiento, precio promedio y volatilidad del período.
 
 - **🧮 Conversor Rápido y Modo Offline**:
   - Teclado numérico integrado para conversiones instantáneas bidireccionales (USD/EUR/USDT ↔ VES).
   - Comparativa simultánea del valor en todos los mercados.
-  - Persistencia local con **Room Database** para funcionamiento 100% offline con caché de última actualización.
+  - Persistencia local con **Room Database** para funcionamiento offline con caché de la última actualización real.
+  - **Modo ahorro de datos**: usa el mínimo de peticiones (fuente alternativa solo si la principal falla), omite refrescos automáticos con datos de menos de 10 min y solo descarga el historial si está vacío. El refresco manual siempre consulta la red.
 
 - **🎨 Diseño Editorial Moderno & Modo Oscuro/Claro**:
   - Interfaz basada en Material Design 3 con paleta editorial de alto contraste.
@@ -40,6 +42,8 @@ Aplicación Android nativa desarrollada con **Kotlin** y **Jetpack Compose** par
 - **UI Toolkit**: Jetpack Compose con Material 3
 - **Arquitectura**: MVVM (Model-View-ViewModel) + Clean Architecture
 - **Base de Datos Local**: Room Database + SQLite
+- **Preferencias**: Jetpack DataStore (tema, color dinámico, modo ahorro de datos y notificaciones)
+- **Segundo plano**: WorkManager + AlarmManager (alarmas exactas)
 - **Networking**: Retrofit 2 + Moshi + OkHttp
 - **Corrutinas & Reactividad**: Kotlin Coroutines + StateFlow / Flow
 - **Notificaciones**: Android NotificationManager & NotificationChannels
@@ -48,10 +52,10 @@ Aplicación Android nativa desarrollada con **Kotlin** y **Jetpack Compose** par
 
 ## 📋 Requisitos de Compilación
 
-- Android Studio Iguana / Ladybug o superior
+- Android Studio con soporte para AGP 9.1
 - JDK 17 o superior
-- Android SDK 34 (Android 14) o superior
-- Min SDK: 26 (Android 8.0 Oreo)
+- Android SDK 36.1 (`compileSdk`/`targetSdk` 36)
+- Min SDK: 24 (Android 7.0)
 
 ---
 

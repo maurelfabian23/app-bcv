@@ -318,6 +318,39 @@ fun RatesDashboardScreen(
             }
         }
 
+        // Estado vacío: sin datos reales guardados (nunca se muestran precios inventados)
+        if (rates.isEmpty()) {
+            item(key = "empty_rates_state", contentType = "empty_state") {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("empty_rates_state")
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = if (isRefreshing) "Obteniendo tasas…" else "Aún no hay tasas guardadas",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Conéctate a internet y toca actualizar para descargar las tasas del BCV y P2P.",
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+
         // Hero Spotlight Card (USD BCV)
         if (primaryRate != null) {
             item(key = "hero_spotlight_${primaryRate.currencyId}", contentType = "hero_rate_card") {

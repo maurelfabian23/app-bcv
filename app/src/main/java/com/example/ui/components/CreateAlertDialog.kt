@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.AlertDirection
 import com.example.data.local.RateEntity
+import com.example.data.util.MoneyMath
 import com.example.ui.theme.BearishRed
 import com.example.ui.theme.BullishGreen
 import java.util.Locale
@@ -255,7 +256,7 @@ fun CreateAlertDialog(
                 OutlinedTextField(
                     value = targetPriceText,
                     onValueChange = {
-                        targetPriceText = it
+                        targetPriceText = MoneyMath.sanitizeDecimalInput(it)
                         errorMessage = null
                     },
                     label = { Text("Precio objetivo (VES)", fontWeight = FontWeight.SemiBold) },
@@ -310,7 +311,7 @@ fun CreateAlertDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    val targetVal = targetPriceText.toDoubleOrNull()
+                    val targetVal = MoneyMath.parseDecimal(targetPriceText)?.toDouble()
                     if (targetVal == null || targetVal <= 0.0) {
                         errorMessage = "Ingresa un precio válido mayor a 0"
                         return@Button

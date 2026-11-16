@@ -9,10 +9,13 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.example.data.local.AppDatabase
+import android.util.Log
 import com.example.data.notifications.NotificationHelper
 import com.example.data.notifications.NotificationPreferences
+import com.example.data.preferences.AppPreferences
 import com.example.data.repository.RateRepository
+import com.example.data.repository.RefreshStatus
+import kotlinx.coroutines.CancellationException
 import java.util.concurrent.TimeUnit
 
 /**
@@ -26,30 +29,30 @@ class RateSyncWorker(
 
     override suspend fun doWork(): Result {
         return try {
-            val database = AppDatabase.getDatabase(applicationContext)
-            val notificationHelper = NotificationHelper(applicationContext)
-            val notificationPreferences = NotificationPreferences(applicationContext)
-
-            val repository = RateRepository(
-                rateDao = database.rateDao(),
-                alertDao = database.alertDao(),
-                notificationHelper = notificationHelper,
-                notificationPreferences = notificationPreferences
+            val repository = RateRepository.create(
+                context = applicationContext,
+                notificationHelper = NotificationHelper(applicationContext),
+                notificationPreferences = NotificationPreferences(applicationContext)
             )
+            val lowDataMode = AppPreferences(applicationContext).isLowDataMode()
 
-            val refreshResult = repository.refreshRates(fromBackgroundSchedule = true)
-            if (refreshResult.isSuccess) {
-                Result.success()
-            } else {
-                Result.retry()
-            }
+            val refreshResult = repository.refreshRates(
+                fromBackgroundSchedule = true,
+                lowDataMode = lowDataMode
+            )
+            // Sin conexión o APIs caídas: reintentar con backoff exponencial.
+            if (refreshResult.status == RefreshStatus.OFFLINE) Result.retry() else Result.success()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
+            Log.w(TAG, "Fallo inesperado en la sincronización en segundo plano: ${e.message}", e)
             Result.retry()
         }
     }
 
     companion object {
-        const val WORK_NAME_PERIODIC = "rate_sync_periodic_work"
+        private const val TAG = "RateSyncWorker"
+        const val WORK_NAME_PERIODIC ="rate_sync_periodic_work"
         const val WORK_NAME_ONETIME = "rate_sync_onetime_work"
 
         /**
