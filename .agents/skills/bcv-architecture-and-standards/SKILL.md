@@ -17,9 +17,11 @@ Esta guía establece las directrices de arquitectura, orden de archivos y buenas
 El proyecto sigue una arquitectura por capas con **Flujo Unidireccional de Datos (UDF)**:
 
 ```
-[Remote APIs / Room DB] ──► [RateRepository] ──► [RatesViewModel] ──► [Compose Screens]
-                                                       ▲                      │
-                                                       └────── Eventos ───────┘
+[Remote APIs / Room DB] ──► [RateRepository] ──► [ViewModels] ──► [MainActivity] ──► [Pantallas Compose]
+                                                       ▲                                   │
+                                                       └────────── Eventos (lambdas) ──────┘
+
+AppContainer (BcvApplication) crea las dependencias; AppViewModelProvider.Factory las entrega a los ViewModels.
 ```
 
 ### Reglas de Capas:
@@ -29,10 +31,11 @@ El proyecto sigue una arquitectura por capas con **Flujo Unidireccional de Datos
    - `repository/`: Repositorios que unifican fuentes locales y remotas. El repositorio es la **única fuente de verdad** (*Single Source of Truth*).
    - `notifications/`: Gestores de notificaciones del sistema y persistencia de preferencias.
 2. **Capa UI (`com.example.ui`)**:
-   - `screens/`: Pantallas principales de nivel superior asociadas a destinos de navegación.
+   - `screens/`: Pantallas sin ViewModel (estado + lambdas), agrupadas por paquete cuando son grandes (`alerts/`, `converter/`, `settings/`, `onboarding/`).
    - `components/`: Componentes reutilizables e independientes del ciclo de vida de la actividad (e.g. `RateCard`, `InteractiveRateChart`).
    - `theme/`: Paleta de colores editorial, tipografía Material 3 y soporte para modo claro/oscuro.
-   - `viewmodel/`: `RatesViewModel` como orquestador del estado de interfaz para Compose.
+   - `viewmodel/`: `RatesViewModel` (tasas, refresco, gráfico), `ConverterViewModel`, `AlertsViewModel` y `SettingsViewModel`; cada uno con una responsabilidad.
+   - `widget/`: widget de inicio (Glance) que solo lee de Room.
 
 ---
 
@@ -51,6 +54,7 @@ El proyecto sigue una arquitectura por capas con **Flujo Unidireccional de Datos
   ```
 - En Composables, consume siempre con `collectAsStateWithLifecycle()`:
   ```kotlin
+  // En MainActivity; la pantalla recibe `rates` como parámetro, no el ViewModel
   val rates by viewModel.ratesState.collectAsStateWithLifecycle()
   ```
 
@@ -83,7 +87,7 @@ El proyecto sigue una arquitectura por capas con **Flujo Unidireccional de Datos
    ```
 3. **Manejo de Migraciones**:
    - Para cambios de esquema, incrementa la versión de `AppDatabase`.
-   - En entornos de producción, evita `.fallbackToDestructiveMigration()` sin justificación y define migraciones controladas.
+   - En entornos de producción, evita `.fallbackToDestructiveMigration()` sin justificación y define migraciones controladas (ver `MIGRATION_1_2` y su test `AppDatabaseMigrationTest`).
    - Configura `exportSchema = true` para documentar la evolución del esquema en control de versiones.
 
 ---

@@ -51,7 +51,7 @@ Esta guía establece los requisitos de **seguridad en aplicaciones financieras**
 - A partir de Android 13 (API 33), el permiso `android.permission.POST_NOTIFICATIONS` requiere consentimiento explícito del usuario.
 - **Buena Práctica**:
   - No pidas el permiso abruptamente al abrir la app.
-  - Solicítalo en el momento contextual adecuado (por ejemplo, cuando el usuario active una alerta en [`AlertsScreen.kt`](file:///workspaces/app-bcv/app/src/main/java/com/example/ui/screens/AlertsScreen.kt)).
+  - Solicítalo en el momento contextual adecuado (por ejemplo, cuando el usuario active una alerta en [`AlertsScreen.kt`](file:///workspaces/app-bcv/app/src/main/java/com/example/ui/screens/alerts/AlertsScreen.kt)).
   - Si el permiso es denegado, muestra un mensaje informativo explicándole cómo activarlo en los ajustes del sistema sin bloquear el resto de la aplicación.
 
 ---
