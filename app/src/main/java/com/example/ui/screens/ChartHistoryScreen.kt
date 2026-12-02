@@ -60,7 +60,6 @@ import com.example.ui.theme.UsdtGold
 import com.example.ui.theme.BullishGreen
 import com.example.ui.theme.EditorialIceBlue
 import com.example.ui.theme.EuroBlue
-import com.example.ui.viewmodel.RatesViewModel
 import com.example.ui.viewmodel.TimeframeOption
 
 @Composable
@@ -69,7 +68,8 @@ fun ChartHistoryScreen(
     selectedCurrencyId: String,
     selectedTimeframe: TimeframeOption,
     historyData: List<HistoricalRateEntity>,
-    viewModel: RatesViewModel,
+    onSelectCurrency: (currencyId: String) -> Unit,
+    onSelectTimeframe: (TimeframeOption) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val activeRate = rates.find { it.currencyId == selectedCurrencyId } ?: rates.firstOrNull()
@@ -167,7 +167,7 @@ fun ChartHistoryScreen(
                     val isSelected = rate.currencyId == selectedCurrencyId
                     Tab(
                         selected = isSelected,
-                        onClick = { viewModel.selectChartCurrency(rate.currencyId) },
+                        onClick = { onSelectCurrency(rate.currencyId) },
                         text = {
                             Text(
                                 text = rate.name,
@@ -191,7 +191,7 @@ fun ChartHistoryScreen(
                     val isSelected = option == selectedTimeframe
                     FilterChip(
                         selected = isSelected,
-                        onClick = { viewModel.selectTimeframe(option) },
+                        onClick = { onSelectTimeframe(option) },
                         label = {
                             Text(
                                 text = option.label,

@@ -5,8 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.PowerManager
 import android.util.Log
-import com.example.data.preferences.AppPreferences
-import com.example.data.repository.RateRepository
+import com.example.appContainer
 import com.example.data.repository.RefreshStatus
 import com.example.data.worker.RateSyncWorker
 import kotlinx.coroutines.CoroutineScope
@@ -51,10 +50,11 @@ class RateAlarmReceiver : BroadcastReceiver() {
                 }
 
                 // 2. Conectar con base de datos y preferencias
-                val notificationHelper = NotificationHelper(context)
-                val notificationPreferences = NotificationPreferences.getInstance(context)
-                val repository = RateRepository.create(context, notificationHelper, notificationPreferences)
-                val lowDataMode = AppPreferences(context).isLowDataMode()
+                val container = context.appContainer
+                val notificationHelper = container.notificationHelper
+                val notificationPreferences = container.notificationPreferences
+                val repository = container.repository
+                val lowDataMode = container.appPreferences.isLowDataMode()
 
                 // 3. Sincronizar cotizaciones desde las APIs oficiales. Las suscripciones de subida/bajada
                 // las atiende el worker periódico: aquí solo se entrega el reporte programado.

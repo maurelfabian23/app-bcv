@@ -1,11 +1,9 @@
 package com.example.data.repository
 
-import android.content.Context
 import android.util.Log
 import com.example.data.local.AlertDao
 import com.example.data.local.AlertDirection
 import com.example.data.local.AlertEntity
-import com.example.data.local.AppDatabase
 import com.example.data.local.DayBounds
 import com.example.data.local.HistoricalRateEntity
 import com.example.data.local.RateDao
@@ -62,14 +60,9 @@ class RateRepository(
     val ratesFlow: Flow<List<RateEntity>> = rateDao.getAllRatesFlow()
     val alertsFlow: Flow<List<AlertEntity>> = alertDao.getAllAlertsFlow()
 
-    fun getHistoryFlow(currencyId: String): Flow<List<HistoricalRateEntity>> {
-        return rateDao.getHistoryFlow(currencyId)
-    }
-
-    suspend fun getHistorySince(currencyId: String, sinceTimestamp: Long): List<HistoricalRateEntity> {
-        return withContext(Dispatchers.IO) {
-            rateDao.getHistorySince(currencyId, sinceTimestamp)
-        }
+    /** Historial reactivo de una moneda desde [sinceTimestamp]: la gráfica se actualiza sola al sincronizar. */
+    fun getHistoryFlowSince(currencyId: String, sinceTimestamp: Long): Flow<List<HistoricalRateEntity>> {
+        return rateDao.getHistoryFlowSince(currencyId, sinceTimestamp)
     }
 
     /**
@@ -451,20 +444,5 @@ class RateRepository(
             // No se consulta ningún exchange directamente: es la referencia P2P (Yadio / dólar paralelo) sin ajustes.
             RateDefinition("USDT_P2P", "USDT P2P", "USDT", "Referencia P2P · Yadio / paralelo", Feed.P2P)
         )
-
-        /** Construye el repositorio con la base de datos real de la app. */
-        fun create(
-            context: Context,
-            notificationHelper: NotificationHelper? = null,
-            notificationPreferences: NotificationPreferences? = null
-        ): RateRepository {
-            val database = AppDatabase.getDatabase(context)
-            return RateRepository(
-                rateDao = database.rateDao(),
-                alertDao = database.alertDao(),
-                notificationHelper = notificationHelper,
-                notificationPreferences = notificationPreferences
-            )
-        }
     }
 }

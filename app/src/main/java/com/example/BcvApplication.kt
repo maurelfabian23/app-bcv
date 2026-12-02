@@ -1,7 +1,6 @@
 package com.example
 
 import android.app.Application
-import com.example.data.notifications.NotificationHelper
 import com.example.data.notifications.RateAlarmScheduler
 import com.example.data.worker.RateSyncWorker
 
@@ -13,12 +12,15 @@ import com.example.data.worker.RateSyncWorker
  */
 class BcvApplication : Application() {
 
+    /** Dependencias compartidas de toda la app (ver [AppContainer]). */
+    val container: AppContainer by lazy { AppContainer(this) }
+
     override fun onCreate() {
         super.onCreate()
 
         // Crear canales de notificación en el arranque del proceso
         runCatching {
-            NotificationHelper(this)
+            container.notificationHelper
         }
 
         // Programar alarmas exactas del sistema (BCV 8:00 AM y USDT cada 2 horas de 8 AM a 10 PM)

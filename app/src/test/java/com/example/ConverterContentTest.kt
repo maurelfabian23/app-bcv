@@ -8,7 +8,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.example.data.local.RateEntity
-import com.example.ui.screens.ConverterContent
+import com.example.ui.screens.converter.ConverterContent
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.viewmodel.ConverterCalculator
 import com.example.ui.viewmodel.ConverterState

@@ -94,13 +94,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.ui.screens.AlertsScreen
+import com.example.ui.screens.alerts.AlertsScreen
 import com.example.ui.screens.ChartHistoryScreen
-import com.example.ui.screens.OfflineConverterScreen
 import com.example.ui.screens.RatesDashboardScreen
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.theme.ThemeMode
+import com.example.ui.viewmodel.AlertsViewModel
+import com.example.ui.viewmodel.AppViewModelProvider
+import com.example.ui.viewmodel.ConverterViewModel
 import com.example.ui.viewmodel.RatesViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.ui.screens.converter.ConverterContent
+import com.example.ui.screens.alerts.AlertsScreenActions
 
 enum class AppDestination(
     @StringRes val titleRes: Int,
@@ -115,7 +120,7 @@ enum class AppDestination(
 }
 
 class MainActivity : ComponentActivity() {
-    private val viewModel: RatesViewModel by viewModels()
+    private val viewModel: RatesViewModel by viewModels { AppViewModelProvider.Factory }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -161,7 +166,11 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainAppContent(viewModel: RatesViewModel) {
+fun MainAppContent(
+    viewModel: RatesViewModel,
+    converterViewModel: ConverterViewModel = viewModel(factory = AppViewModelProvider.Factory),
+    alertsViewModel: AlertsViewModel = viewModel(factory = AppViewModelProvider.Factory)
+) {
     // Estado guardable: la pestaña y la hoja de ajustes sobreviven a rotaciones y a la recreación del proceso.
     var currentDestination by rememberSaveable { mutableStateOf(AppDestination.RATES) }
     var showSettingsSheet by rememberSaveable { mutableStateOf(false) }
@@ -174,7 +183,7 @@ fun MainAppContent(viewModel: RatesViewModel) {
     }
 
     val rates by viewModel.ratesState.collectAsStateWithLifecycle()
-    val alerts by viewModel.alertsState.collectAsStateWithLifecycle()
+    val alerts by alertsViewModel.alertsState.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val errorMessage by viewModel.errorMessage.collectAsStateWithLifecycle()
     val lowDataMode by viewModel.lowDataMode.collectAsStateWithLifecycle()
@@ -182,9 +191,32 @@ fun MainAppContent(viewModel: RatesViewModel) {
     val selectedCurrencyId by viewModel.selectedChartCurrencyId.collectAsStateWithLifecycle()
     val selectedTimeframe by viewModel.selectedTimeframe.collectAsStateWithLifecycle()
     val historyData by viewModel.chartHistoryData.collectAsStateWithLifecycle()
-    val converterState by viewModel.converterState.collectAsStateWithLifecycle()
+    val converterState by converterViewModel.converterState.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val dynamicColor by viewModel.dynamicColor.collectAsStateWithLifecycle()
+    val notificationSettings by alertsViewModel.notificationSettings.collectAsStateWithLifecycle()
+
+    val alertsActions = remember(alertsViewModel) {
+        AlertsScreenActions(
+            onToggleNotification = alertsViewModel::toggleCurrencyNotification,
+            onToggleRise = alertsViewModel::toggleNotifyOnRise,
+            onToggleFall = alertsViewModel::toggleNotifyOnFall,
+            onSetThreshold = alertsViewModel::setNotificationThreshold,
+            onSendTestNotification = alertsViewModel::sendTestNotification,
+            onSendTestBcv = alertsViewModel::sendTestBcvMorningNotification,
+            onSendTestUsdt = alertsViewModel::sendTestUsdtScheduledNotification,
+            isIgnoringBatteryOptimizations = alertsViewModel::isIgnoringBatteryOptimizations,
+            onRequestIgnoreBatteryOptimizations = alertsViewModel::requestIgnoreBatteryOptimizations,
+            canScheduleExactAlarms = alertsViewModel::canScheduleExactAlarms,
+            onRequestExactAlarmPermission = alertsViewModel::requestExactAlarmPermission,
+            onRescheduleAlarms = alertsViewModel::rescheduleAllAlarms,
+            onRescheduleAndSyncNow = alertsViewModel::rescheduleAndSyncNow,
+            onCreateAlert = alertsViewModel::createAlert,
+            onToggleAlert = alertsViewModel::toggleAlert,
+            onResetAlert = alertsViewModel::resetAlert,
+            onDeleteAlert = alertsViewModel::deleteAlert
+        )
+    }
 
     val triggeredAlertsCount = alerts.count { it.isTriggered }
 
@@ -271,13 +303,16 @@ fun MainAppContent(viewModel: RatesViewModel) {
                             errorMessage = errorMessage,
                             lowDataMode = lowDataMode,
                             lastUpdatedTimestamp = lastRefreshTimestamp,
-                            viewModel = viewModel,
+                            onRefresh = { viewModel.refreshRates() },
+                            onDismissError = viewModel::clearError,
+                            onToggleLowDataMode = viewModel::toggleLowDataMode,
+                            onCreateAlert = alertsViewModel::createAlert,
                             onNavigateToChart = { currencyId ->
                                 viewModel.selectChartCurrency(currencyId)
                                 currentDestination = AppDestination.CHART
                             },
                             onNavigateToConverter = { currencyId ->
-                                viewModel.setConverterSourceCurrency(currencyId)
+                                converterViewModel.setSourceCurrency(currencyId)
                                 currentDestination = AppDestination.CONVERTER
                             },
                             onNavigateToAlerts = {
@@ -290,17 +325,24 @@ fun MainAppContent(viewModel: RatesViewModel) {
                             selectedCurrencyId = selectedCurrencyId,
                             selectedTimeframe = selectedTimeframe,
                             historyData = historyData,
-                            viewModel = viewModel
+                            onSelectCurrency = viewModel::selectChartCurrency,
+                            onSelectTimeframe = viewModel::selectTimeframe
                         )
-                        AppDestination.CONVERTER -> OfflineConverterScreen(
+                        AppDestination.CONVERTER -> ConverterContent(
                             converterState = converterState,
                             rates = rates,
-                            viewModel = viewModel
+                            onAmountChange = converterViewModel::setInput,
+                            onSourceChange = converterViewModel::setSourceCurrency,
+                            onTargetChange = converterViewModel::setTargetCurrency,
+                            onSwap = converterViewModel::swapCurrencies,
+                            onPreset = converterViewModel::addPreset,
+                            onClear = converterViewModel::clearInput
                         )
                         AppDestination.ALERTS -> AlertsScreen(
                             alerts = alerts,
                             rates = rates,
-                            viewModel = viewModel,
+                            notificationSettings = notificationSettings,
+                            actions = alertsActions,
                             onOpenSettings = { showSettingsSheet = true }
                         )
                     }

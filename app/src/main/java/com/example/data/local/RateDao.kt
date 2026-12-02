@@ -7,6 +7,9 @@ import androidx.room.Query
 import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
+/** Proyección mínima de un punto histórico: identifica a qué moneda y día pertenece. */
+data class HistoryKey(val id: Long, val currencyId: String, val timestamp: Long)
+
 @Dao
 abstract class RateDao {
     @Query("SELECT * FROM rates ORDER BY CASE currencyId WHEN 'USD_BCV' THEN 1 WHEN 'EUR_BCV' THEN 2 WHEN 'USDT_P2P' THEN 3 ELSE 4 END")
@@ -22,11 +25,13 @@ abstract class RateDao {
     @Query("SELECT * FROM historical_rates WHERE currencyId = :currencyId AND timestamp >= :sinceTimestamp ORDER BY timestamp ASC")
     abstract suspend fun getHistorySince(currencyId: String, sinceTimestamp: Long): List<HistoricalRateEntity>
 
-    @Query("SELECT * FROM historical_rates WHERE currencyId = :currencyId ORDER BY timestamp ASC")
-    abstract fun getHistoryFlow(currencyId: String): Flow<List<HistoricalRateEntity>>
+    /** Historial de una moneda desde [sinceTimestamp]; se vuelve a emitir solo cuando cambian esos datos. */
+    @Query("SELECT * FROM historical_rates WHERE currencyId = :currencyId AND timestamp >= :sinceTimestamp ORDER BY timestamp ASC")
+    abstract fun getHistoryFlowSince(currencyId: String, sinceTimestamp: Long): Flow<List<HistoricalRateEntity>>
 
-    @Query("SELECT * FROM historical_rates ORDER BY timestamp ASC, id ASC")
-    abstract suspend fun getAllHistory(): List<HistoricalRateEntity>
+    /** Solo las columnas necesarias para detectar duplicados, sin cargar los precios ni las etiquetas. */
+    @Query("SELECT id, currencyId, timestamp FROM historical_rates")
+    abstract suspend fun getHistoryKeys(): List<HistoryKey>
 
     @Query("SELECT COUNT(*) FROM historical_rates WHERE currencyId = :currencyId")
     abstract suspend fun getHistoryCount(currencyId: String): Int
@@ -64,7 +69,7 @@ abstract class RateDao {
      */
     @Transaction
     open suspend fun deduplicateHistory() {
-        val duplicates = getAllHistory()
+        val duplicates = getHistoryKeys()
             .groupBy { it.currencyId to DayBounds.startOfDay(it.timestamp) }
             .values
             .flatMap { sameDay -> sameDay.sortedBy { it.id }.dropLast(1) }

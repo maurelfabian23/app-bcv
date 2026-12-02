@@ -70,7 +70,7 @@ import com.example.ui.components.RateCard
 import com.example.ui.theme.BullishGreen
 import com.example.ui.theme.EditorialIceBlue
 import com.example.ui.theme.WarningAmber
-import com.example.ui.viewmodel.RatesViewModel
+import com.example.data.local.AlertDirection
 import kotlinx.coroutines.delay
 
 @Composable
@@ -81,7 +81,10 @@ fun RatesDashboardScreen(
     errorMessage: String?,
     lowDataMode: Boolean,
     lastUpdatedTimestamp: Long,
-    viewModel: RatesViewModel,
+    onRefresh: () -> Unit,
+    onDismissError: () -> Unit,
+    onToggleLowDataMode: () -> Unit,
+    onCreateAlert: (currencyId: String, currencyName: String, targetPrice: Double, direction: AlertDirection, note: String) -> Unit,
     onNavigateToChart: (currencyId: String) -> Unit,
     onNavigateToConverter: (currencyId: String) -> Unit,
     onNavigateToAlerts: () -> Unit,
@@ -212,7 +215,7 @@ fun RatesDashboardScreen(
                         modifier = Modifier.size(44.dp)
                     ) {
                         IconButton(
-                            onClick = { viewModel.refreshRates(silent = false) },
+                            onClick = { onRefresh() },
                             enabled = !isRefreshing,
                             modifier = Modifier.testTag("btn_refresh_rates")
                         ) {
@@ -326,7 +329,7 @@ fun RatesDashboardScreen(
                             modifier = Modifier.weight(1f)
                         )
                         IconButton(
-                            onClick = { viewModel.clearError() },
+                            onClick = { onDismissError() },
                             modifier = Modifier.size(24.dp)
                         ) {
                             Icon(
@@ -446,7 +449,7 @@ fun RatesDashboardScreen(
 
                 // Data Saving Indicator Card
                 Card(
-                    onClick = { viewModel.toggleLowDataMode() },
+                    onClick = { onToggleLowDataMode() },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(
@@ -554,7 +557,7 @@ fun RatesDashboardScreen(
             allRates = rates,
             onDismiss = { showCreateAlertDialog = false },
             onSaveAlert = { currencyId, currencyName, targetPrice, direction, note ->
-                viewModel.createAlert(currencyId, currencyName, targetPrice, direction, note)
+                onCreateAlert(currencyId, currencyName, targetPrice, direction, note)
             }
         )
     }

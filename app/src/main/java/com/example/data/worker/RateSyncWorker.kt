@@ -14,8 +14,8 @@ import android.util.Log
 import com.example.data.notifications.NotificationHelper
 import com.example.data.notifications.NotificationPreferences
 import com.example.data.notifications.ScheduledReports
-import com.example.data.preferences.AppPreferences
 import com.example.data.repository.RateRepository
+import com.example.appContainer
 import com.example.data.repository.RefreshStatus
 import kotlinx.coroutines.CancellationException
 import java.util.concurrent.TimeUnit
@@ -31,14 +31,11 @@ class RateSyncWorker(
 
     override suspend fun doWork(): Result {
         return try {
-            val notificationHelper = NotificationHelper(applicationContext)
-            val notificationPreferences = NotificationPreferences.getInstance(applicationContext)
-            val repository = RateRepository.create(
-                context = applicationContext,
-                notificationHelper = notificationHelper,
-                notificationPreferences = notificationPreferences
-            )
-            val lowDataMode = AppPreferences(applicationContext).isLowDataMode()
+            val container = applicationContext.appContainer
+            val notificationHelper = container.notificationHelper
+            val notificationPreferences = container.notificationPreferences
+            val repository = container.repository
+            val lowDataMode = container.appPreferences.isLowDataMode()
 
             // Reintento de un reporte programado cuya alarma sonó sin conexión.
             val reportAction = inputData.getString(KEY_REPORT_ACTION)
