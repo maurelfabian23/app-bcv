@@ -28,6 +28,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.example.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.material3.Tab
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Immutable
@@ -79,6 +84,9 @@ class AlertsScreenActions(
     val onDeleteAlert: (AlertEntity) -> Unit
 )
 
+private const val TAB_PRICES = 0
+private const val TAB_NOTIFICATIONS = 1
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AlertsScreen(
@@ -92,6 +100,7 @@ fun AlertsScreen(
     val context = LocalContext.current
 
     var showCreateDialog by rememberSaveable { mutableStateOf(false) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(TAB_PRICES) }
     var hasPostNotificationPermission by remember {
         mutableStateOf(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -161,163 +170,183 @@ fun AlertsScreen(
                 AlertsHeader(onOpenSettings = onOpenSettings)
             }
 
-            // Notification Permission Banner if needed
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasPostNotificationPermission) {
-                item(key = "notification_permission_banner", contentType = "banner") {
-                    NotificationPermissionBanner(
-                        onRequestPermission = { permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+            // Dos secciones separadas: alertas de precio y notificaciones/permisos
+            item(key = "alerts_tabs", contentType = "tabs") {
+                PrimaryTabRow(selectedTabIndex = selectedTab, modifier = Modifier.testTag("alerts_tabs")) {
+                    Tab(
+                        selected = selectedTab == TAB_PRICES,
+                        onClick = { selectedTab = TAB_PRICES },
+                        text = { Text(stringResource(R.string.alerts_tab_prices), fontWeight = FontWeight.Bold) },
+                        modifier = Modifier.testTag("alerts_tab_prices")
+                    )
+                    Tab(
+                        selected = selectedTab == TAB_NOTIFICATIONS,
+                        onClick = { selectedTab = TAB_NOTIFICATIONS },
+                        text = { Text(stringResource(R.string.alerts_tab_notifications), fontWeight = FontWeight.Bold) },
+                        modifier = Modifier.testTag("alerts_tab_notifications")
                     )
                 }
             }
 
-            // Banner de optimización de batería
-            if (!isBatteryIgnoring) {
-                item(key = "battery_optimization_banner", contentType = "banner") {
-                    BatteryOptimizationBanner(
-                        onAdjust = {
-                            actions.onRequestIgnoreBatteryOptimizations()
-                            isBatteryIgnoring = actions.isIgnoringBatteryOptimizations()
-                        }
-                    )
+            if (selectedTab == TAB_PRICES) {
+                // SECTION 2: LÍMITES Y ALERTAS DE PRECIO OBJETIVO
+                item(key = "section_2_header", contentType = "section_header") {
+                    PriceAlertsHeader(onCreate = { showCreateDialog = true })
                 }
-            }
 
-            // Banner de alarmas exactas (Android 12+): sin el permiso, la hora de los avisos puede retrasarse
-            if (!canScheduleExact) {
-                item(key = "exact_alarm_banner", contentType = "banner") {
-                    ExactAlarmBanner(onRequest = actions.onRequestExactAlarmPermission)
-                }
-            }
-
-            // SECTION 1: NOTIFICACIONES AUTOMÁTICAS DE VARIACIÓN (ALZAS Y BAJAS)
-            item(key = "section_1_header", contentType = "section_header") {
-                NotificationSectionHeader()
-            }
-
-            // Currency Subscription Cards
-            items(
-                items = notificationSettings,
-                key = { it.currencyId },
-                contentType = { "currency_notification_card" }
-            ) { setting ->
-                CurrencyNotificationCard(
-                    setting = setting,
-                    currentRate = ratesMap[setting.currencyId],
-                    onToggleEnabled = { actions.onToggleNotification(setting.currencyId) },
-                    onToggleRise = { actions.onToggleRise(setting.currencyId) },
-                    onToggleFall = { actions.onToggleFall(setting.currencyId) },
-                    onSelectThreshold = { threshold -> actions.onSetThreshold(setting.currencyId, threshold) },
-                    onSendTest = {
-                        withNotificationPermission { actions.onSendTestNotification(setting.currencyName) }
-                    },
-                    modifier = Modifier.animateItem()
-                )
-            }
-
-            // Card informativa y de prueba para ejecución en segundo plano
-            item(key = "background_sync_info_card", contentType = "info_card") {
-                BackgroundSyncInfoCard(
-                    onTestBcv = {
-                        withNotificationPermission {
-                            actions.onSendTestBcv()
-                            Toast.makeText(context, "Notificación BCV 8:00 AM enviada.", Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    onTestUsdt = {
-                        withNotificationPermission {
-                            actions.onSendTestUsdt()
-                            Toast.makeText(context, "Notificación USDT enviada.", Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    onSyncNow = {
-                        actions.onRescheduleAndSyncNow()
-                        Toast.makeText(context, "Alarmas y sincronización reprogramadas con éxito.", Toast.LENGTH_SHORT).show()
+                // Triggered alerts list
+                if (triggeredAlerts.isNotEmpty()) {
+                    item(key = "triggered_alerts_title", contentType = "sub_header") {
+                        Text(
+                            text = "DISPARADAS (${triggeredAlerts.size})",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.5.sp
+                            ),
+                            color = WarningAmber
+                        )
                     }
-                )
-            }
 
-            // SECTION 2: LÍMITES Y ALERTAS DE PRECIO OBJETIVO
-            item(key = "section_2_header", contentType = "section_header") {
-                PriceAlertsHeader(onCreate = { showCreateDialog = true })
-            }
-
-            // Triggered alerts list
-            if (triggeredAlerts.isNotEmpty()) {
-                item(key = "triggered_alerts_title", contentType = "sub_header") {
-                    Text(
-                        text = "DISPARADAS (${triggeredAlerts.size})",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.5.sp
-                        ),
-                        color = WarningAmber
-                    )
+                    items(
+                        items = triggeredAlerts,
+                        key = { it.id },
+                        contentType = { "triggered_alert_card" }
+                    ) { alert ->
+                        TriggeredAlertCard(
+                            alert = alert,
+                            onReactivate = { actions.onResetAlert(alert) },
+                            onDelete = { actions.onDeleteAlert(alert) },
+                            modifier = Modifier.animateItem()
+                        )
+                    }
                 }
 
+                // Active custom alerts list
+                if (activeAlerts.isNotEmpty()) {
+                    item(key = "active_alerts_title", contentType = "sub_header") {
+                        Text(
+                            text = "ACTIVAS (${activeAlerts.size})",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 1.5.sp
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    items(
+                        items = activeAlerts,
+                        key = { it.id },
+                        contentType = { "active_alert_card" }
+                    ) { alert ->
+                        ActiveAlertCard(
+                            alert = alert,
+                            onToggle = { actions.onToggleAlert(alert) },
+                            onDelete = { actions.onDeleteAlert(alert) },
+                            modifier = Modifier.animateItem()
+                        )
+                    }
+                }
+
+                // Inactive custom alerts list
+                if (inactiveAlerts.isNotEmpty()) {
+                    item(key = "inactive_alerts_title", contentType = "sub_header") {
+                        Text(
+                            text = "PAUSADAS (${inactiveAlerts.size})",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 1.5.sp
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    items(
+                        items = inactiveAlerts,
+                        key = { it.id },
+                        contentType = { "inactive_alert_card" }
+                    ) { alert ->
+                        InactiveAlertCard(
+                            alert = alert,
+                            onToggle = { actions.onToggleAlert(alert) },
+                            onDelete = { actions.onDeleteAlert(alert) },
+                            modifier = Modifier.animateItem()
+                        )
+                    }
+                }
+            } else {
+                // Notification Permission Banner if needed
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasPostNotificationPermission) {
+                    item(key = "notification_permission_banner", contentType = "banner") {
+                        NotificationPermissionBanner(
+                            onRequestPermission = { permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+                        )
+                    }
+                }
+
+                // Banner de optimización de batería
+                if (!isBatteryIgnoring) {
+                    item(key = "battery_optimization_banner", contentType = "banner") {
+                        BatteryOptimizationBanner(
+                            onAdjust = {
+                                actions.onRequestIgnoreBatteryOptimizations()
+                                isBatteryIgnoring = actions.isIgnoringBatteryOptimizations()
+                            }
+                        )
+                    }
+                }
+
+                // Banner de alarmas exactas (Android 12+): sin el permiso, la hora de los avisos puede retrasarse
+                if (!canScheduleExact) {
+                    item(key = "exact_alarm_banner", contentType = "banner") {
+                        ExactAlarmBanner(onRequest = actions.onRequestExactAlarmPermission)
+                    }
+                }
+
+                // SECTION 1: NOTIFICACIONES AUTOMÁTICAS DE VARIACIÓN (ALZAS Y BAJAS)
+                item(key = "section_1_header", contentType = "section_header") {
+                    NotificationSectionHeader()
+                }
+
+                // Currency Subscription Cards
                 items(
-                    items = triggeredAlerts,
-                    key = { it.id },
-                    contentType = { "triggered_alert_card" }
-                ) { alert ->
-                    TriggeredAlertCard(
-                        alert = alert,
-                        onReactivate = { actions.onResetAlert(alert) },
-                        onDelete = { actions.onDeleteAlert(alert) },
+                    items = notificationSettings,
+                    key = { it.currencyId },
+                    contentType = { "currency_notification_card" }
+                ) { setting ->
+                    CurrencyNotificationCard(
+                        setting = setting,
+                        currentRate = ratesMap[setting.currencyId],
+                        onToggleEnabled = { actions.onToggleNotification(setting.currencyId) },
+                        onToggleRise = { actions.onToggleRise(setting.currencyId) },
+                        onToggleFall = { actions.onToggleFall(setting.currencyId) },
+                        onSelectThreshold = { threshold -> actions.onSetThreshold(setting.currencyId, threshold) },
+                        onSendTest = {
+                            withNotificationPermission { actions.onSendTestNotification(setting.currencyName) }
+                        },
                         modifier = Modifier.animateItem()
                     )
                 }
-            }
 
-            // Active custom alerts list
-            if (activeAlerts.isNotEmpty()) {
-                item(key = "active_alerts_title", contentType = "sub_header") {
-                    Text(
-                        text = "ACTIVAS (${activeAlerts.size})",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 1.5.sp
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                items(
-                    items = activeAlerts,
-                    key = { it.id },
-                    contentType = { "active_alert_card" }
-                ) { alert ->
-                    ActiveAlertCard(
-                        alert = alert,
-                        onToggle = { actions.onToggleAlert(alert) },
-                        onDelete = { actions.onDeleteAlert(alert) },
-                        modifier = Modifier.animateItem()
-                    )
-                }
-            }
-
-            // Inactive custom alerts list
-            if (inactiveAlerts.isNotEmpty()) {
-                item(key = "inactive_alerts_title", contentType = "sub_header") {
-                    Text(
-                        text = "PAUSADAS (${inactiveAlerts.size})",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 1.5.sp
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                items(
-                    items = inactiveAlerts,
-                    key = { it.id },
-                    contentType = { "inactive_alert_card" }
-                ) { alert ->
-                    InactiveAlertCard(
-                        alert = alert,
-                        onToggle = { actions.onToggleAlert(alert) },
-                        onDelete = { actions.onDeleteAlert(alert) },
-                        modifier = Modifier.animateItem()
+                // Card informativa y de prueba para ejecución en segundo plano
+                item(key = "background_sync_info_card", contentType = "info_card") {
+                    BackgroundSyncInfoCard(
+                        onTestBcv = {
+                            withNotificationPermission {
+                                actions.onSendTestBcv()
+                                Toast.makeText(context, "Notificación BCV 8:00 AM enviada.", Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        onTestUsdt = {
+                            withNotificationPermission {
+                                actions.onSendTestUsdt()
+                                Toast.makeText(context, "Notificación USDT enviada.", Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        onSyncNow = {
+                            actions.onRescheduleAndSyncNow()
+                            Toast.makeText(context, "Alarmas y sincronización reprogramadas con éxito.", Toast.LENGTH_SHORT).show()
+                        }
                     )
                 }
             }
@@ -327,24 +356,26 @@ fun AlertsScreen(
             }
         }
 
-        // Floating Action Button to create custom target alert
-        FloatingActionButton(
-            onClick = { showCreateDialog = true },
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(24.dp)
-                .testTag("fab_create_alert"),
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            shape = RoundedCornerShape(18.dp)
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+        if (selectedTab == TAB_PRICES) {
+            // Floating Action Button to create custom target alert
+            FloatingActionButton(
+                onClick = { showCreateDialog = true },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(24.dp)
+                    .testTag("fab_create_alert"),
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                shape = RoundedCornerShape(18.dp)
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Nuevo Límite")
-                Text("Nuevo Límite", fontWeight = FontWeight.ExtraBold)
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = "Nuevo Límite")
+                    Text("Nuevo Límite", fontWeight = FontWeight.ExtraBold)
+                }
             }
         }
     }

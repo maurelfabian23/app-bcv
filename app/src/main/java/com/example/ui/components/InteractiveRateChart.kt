@@ -348,11 +348,13 @@ fun InteractiveRateChart(
             }
         }
 
-        // Timeline bottom label hints
+        // Etiquetas de fecha del eje X: inicio, mitad y fin del período
+        val midDate = remember(dataPoints) { dataPoints.getOrNull(dataPoints.size / 2)?.dateFormatted.orEmpty() }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 4.dp),
+                .padding(horizontal = 12.dp, vertical = 4.dp)
+                .testTag("chart_x_axis_labels"),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
@@ -360,16 +362,27 @@ fun InteractiveRateChart(
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Text(
-                text = "Desliza para ver detalles",
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-            )
+            if (dataPoints.size > 2) {
+                Text(
+                    text = midDate,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             Text(
                 text = dataPoints.lastOrNull()?.dateFormatted ?: "",
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        Text(
+            text = "Desliza para ver detalles",
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
     }
 }

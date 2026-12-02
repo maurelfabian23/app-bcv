@@ -3,6 +3,10 @@ package com.example
 import android.app.Application
 import com.example.data.notifications.RateAlarmScheduler
 import com.example.data.worker.RateSyncWorker
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * Clase Application principal que inicializa canales de notificación
@@ -23,14 +27,14 @@ class BcvApplication : Application() {
             container.notificationHelper
         }
 
-        // Programar alarmas exactas del sistema (BCV 8:00 AM y USDT cada 2 horas de 8 AM a 10 PM)
-        runCatching {
-            RateAlarmScheduler.scheduleAllAlarms(this)
-        }
-
-        // Programar sincronización periódica de respaldo con WorkManager
-        runCatching {
-            RateSyncWorker.schedulePeriodicSync(this, intervalMinutes = 30)
+        // Programar con los horarios guardados: alarmas exactas del sistema (BCV y USDT P2P) y la
+        // sincronización periódica de respaldo con WorkManager. La lectura de DataStore va fuera del hilo principal.
+        CoroutineScope(Dispatchers.Default + SupervisorJob()).launch {
+            runCatching {
+                val settings = container.appPreferences.getSettings()
+                RateAlarmScheduler.scheduleAllAlarms(this@BcvApplication, settings)
+                RateSyncWorker.schedulePeriodicSync(this@BcvApplication, settings.syncIntervalMinutes.toLong())
+            }
         }
     }
 }

@@ -172,7 +172,7 @@ fun ChartHistoryScreen(
                             Text(
                                 text = rate.name,
                                 fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         },
                         modifier = Modifier.testTag("tab_${rate.currencyId.lowercase()}")

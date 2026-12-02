@@ -142,12 +142,12 @@ class AlertsViewModel(
     }
 
     fun rescheduleAllAlarms() {
-        RateAlarmScheduler.scheduleAllAlarms(appContext)
+        viewModelScope.launch { RateAlarmScheduler.scheduleAllAlarms(appContext) }
     }
 
     /** Reprograma las alarmas y lanza una sincronización inmediata en segundo plano. */
     fun rescheduleAndSyncNow() {
-        RateAlarmScheduler.scheduleAllAlarms(appContext)
+        viewModelScope.launch { RateAlarmScheduler.scheduleAllAlarms(appContext) }
         RateSyncWorker.syncImmediately(appContext)
     }
 }

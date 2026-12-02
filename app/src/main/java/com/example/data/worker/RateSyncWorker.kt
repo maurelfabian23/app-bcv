@@ -126,11 +126,13 @@ class RateSyncWorker(
 
         /**
          * Programa la sincronización periódica con WorkManager.
-         * Requiere conectividad a red. Con `KEEP` no se reinicia el reloj del trabajo en cada arranque.
+         * Requiere conectividad a red. Con `KEEP` no se reinicia el reloj del trabajo en cada arranque;
+         * [replaceExisting] aplica un intervalo nuevo elegido en los ajustes (`UPDATE`).
          */
         fun schedulePeriodicSync(
             context: Context,
-            intervalMinutes: Long = 30
+            intervalMinutes: Long = 30,
+            replaceExisting: Boolean = false
         ) {
             val constraints = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
@@ -146,7 +148,7 @@ class RateSyncWorker(
 
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 WORK_NAME_PERIODIC,
-                ExistingPeriodicWorkPolicy.KEEP,
+                if (replaceExisting) ExistingPeriodicWorkPolicy.UPDATE else ExistingPeriodicWorkPolicy.KEEP,
                 periodicRequest
             )
         }

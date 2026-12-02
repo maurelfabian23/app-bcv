@@ -29,7 +29,8 @@ enum class TimeframeOption(val label: String, val days: Int) {
 }
 
 /**
- * Tasas, refresco, historial del gráfico y preferencias generales (tema, color dinámico y ahorro de datos).
+ * Tasas, refresco, historial del gráfico y las preferencias que la actividad necesita leer al arrancar
+ * (tema, color dinámico, ahorro de datos y guía inicial). Se editan desde [SettingsViewModel].
  * El convertidor y las alertas viven en [ConverterViewModel] y [AlertsViewModel].
  */
 class RatesViewModel(
@@ -85,6 +86,10 @@ class RatesViewModel(
     private val _lowDataMode = MutableStateFlow(AppSettings().lowDataMode)
     val lowDataMode: StateFlow<Boolean> = _lowDataMode.asStateFlow()
 
+    /** `true` cuando el usuario ya completó o saltó la guía inicial de permisos. */
+    private val _onboardingDone = MutableStateFlow(AppSettings().onboardingDone)
+    val onboardingDone: StateFlow<Boolean> = _onboardingDone.asStateFlow()
+
     /**
      * `true` cuando ya se leyeron las preferencias guardadas. La actividad mantiene el splash hasta entonces
      * para no mostrar un parpadeo de tema, sin bloquear el hilo principal.
@@ -98,6 +103,7 @@ class RatesViewModel(
                 _themeMode.value = settings.themeMode
                 _dynamicColor.value = settings.dynamicColor
                 _lowDataMode.value = settings.lowDataMode
+                _onboardingDone.value = settings.onboardingDone
                 _settingsLoaded.value = true
             }
         }
@@ -114,14 +120,6 @@ class RatesViewModel(
             refreshRates(silent = true)
             // La sincronización periódica y las alarmas se programan solo en BcvApplication.
         }
-    }
-
-    fun setThemeMode(mode: ThemeMode) {
-        viewModelScope.launch { appPreferences.setThemeMode(mode) }
-    }
-
-    fun setDynamicColor(enabled: Boolean) {
-        viewModelScope.launch { appPreferences.setDynamicColor(enabled) }
     }
 
     fun toggleLowDataMode() {

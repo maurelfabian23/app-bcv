@@ -24,4 +24,39 @@
     <!-- Dashboard -->
     <string name="dashboard_refresh">Actualizar</string>
     <string name="dashboard_settings">Configuración</string>
+
+    <!-- Ajustes: segundo plano -->
+    <string name="settings_back">Volver</string>
+    <string name="settings_section_background">Segundo plano</string>
+    <string name="settings_sync_interval_title">Frecuencia de sincronización</string>
+    <string name="settings_sync_interval_desc">Cada cuánto se consultan las tasas y las alertas con la app cerrada. Más tiempo ahorra batería y datos.</string>
+    <string name="settings_sync_interval_option">%1$d min</string>
+    <string name="settings_bcv_hour_title">Reporte BCV (lunes a viernes)</string>
+    <string name="settings_bcv_hour_desc">Hora del aviso con el dólar y el euro oficiales.</string>
+    <string name="settings_usdt_window_title">Reporte USDT P2P (cada 2 horas)</string>
+    <string name="settings_usdt_window_desc">Silencio nocturno: no se envían avisos fuera de esta ventana.</string>
+    <string name="settings_usdt_from">Desde</string>
+    <string name="settings_usdt_until">Hasta</string>
+    <string name="settings_hour_decrease">Una hora antes</string>
+    <string name="settings_hour_increase">Una hora después</string>
+    <string name="settings_section_about">Acerca de</string>
+    <string name="settings_version">Versión %1$s</string>
+
+    <!-- Alertas: secciones -->
+    <string name="alerts_tab_prices">Alertas de precio</string>
+    <string name="alerts_tab_notifications">Notificaciones y permisos</string>
+
+    <!-- Guía inicial -->
+    <string name="onboarding_title">Antes de empezar</string>
+    <string name="onboarding_subtitle">Para avisarte de las tasas con la app cerrada necesitamos tres permisos. Puedes omitirlos y activarlos luego en la pestaña Alertas.</string>
+    <string name="onboarding_notifications_title">Notificaciones</string>
+    <string name="onboarding_notifications_desc">Para mostrar los reportes y las alertas de precio.</string>
+    <string name="onboarding_exact_title">Alarmas exactas</string>
+    <string name="onboarding_exact_desc">Para que el reporte llegue a la hora elegida y no minutos después.</string>
+    <string name="onboarding_battery_title">Sin restricción de batería</string>
+    <string name="onboarding_battery_desc">Evita que el sistema pause los avisos en segundo plano.</string>
+    <string name="onboarding_allow">Permitir</string>
+    <string name="onboarding_granted">Listo</string>
+    <string name="onboarding_skip">Omitir</string>
+    <string name="onboarding_continue">Continuar</string>
 </resources>

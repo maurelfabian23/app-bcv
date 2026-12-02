@@ -16,6 +16,10 @@ object AppViewModelProvider {
             RatesViewModel(container.repository, container.appPreferences)
         }
         initializer {
+            val container = container()
+            SettingsViewModel(container.appContext, container.appPreferences)
+        }
+        initializer {
             ConverterViewModel(container().repository)
         }
         initializer {

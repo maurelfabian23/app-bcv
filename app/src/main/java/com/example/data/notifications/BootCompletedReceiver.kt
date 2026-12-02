@@ -4,6 +4,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * Receptor que restablece la programación de alarmas tras reiniciar el teléfono
@@ -21,12 +25,16 @@ class BootCompletedReceiver : BroadcastReceiver() {
             action == "com.htc.intent.action.QUICKBOOT_POWERON" ||
             action == ACTION_EXACT_ALARM_PERMISSION_CHANGED
         ) {
-            runCatching {
-                NotificationHelper(context) // Asegurar canales creados
-                RateAlarmScheduler.scheduleAllAlarms(context)
-                Log.d(TAG, "Alarmas reprogramadas exitosamente tras arranque del sistema.")
-            }.onFailure { e ->
-                Log.e(TAG, "Error reprogramando alarmas tras arranque: ${e.message}", e)
+            val pendingResult = goAsync()
+            CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+                runCatching {
+                    NotificationHelper(context) // Asegurar canales creados
+                    RateAlarmScheduler.scheduleAllAlarms(context)
+                    Log.d(TAG, "Alarmas reprogramadas exitosamente tras arranque del sistema.")
+                }.onFailure { e ->
+                    Log.e(TAG, "Error reprogramando alarmas tras arranque: ${e.message}", e)
+                }
+                pendingResult.finish()
             }
         }
     }

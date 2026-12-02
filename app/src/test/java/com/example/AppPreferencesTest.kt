@@ -34,4 +34,45 @@ class AppPreferencesTest {
         assertFalse(reread.dynamicColor)
         assertFalse(AppPreferences(context).isLowDataMode())
     }
+
+    @Test
+    fun backgroundScheduleSettingsArePersistedAndClamped() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = AppPreferences(context)
+
+        // El DataStore es un singleton del proceso: se parte de los valores por defecto
+        prefs.setOnboardingDone(false)
+        prefs.setSyncIntervalMinutes(30)
+        prefs.setBcvReportHour(8)
+        prefs.setUsdtStartHour(8)
+        prefs.setUsdtEndHour(22)
+        val defaults = prefs.getSettings()
+        assertEquals(30, defaults.syncIntervalMinutes)
+        assertEquals(8, defaults.bcvReportHour)
+        assertEquals(8, defaults.usdtStartHour)
+        assertEquals(22, defaults.usdtEndHour)
+        assertFalse(defaults.onboardingDone)
+
+        prefs.setSyncIntervalMinutes(60)
+        prefs.setBcvReportHour(9)
+        prefs.setUsdtStartHour(10)
+        prefs.setUsdtEndHour(20)
+        prefs.setOnboardingDone(true)
+
+        val saved = AppPreferences(context).getSettings()
+        assertEquals(60, saved.syncIntervalMinutes)
+        assertEquals(9, saved.bcvReportHour)
+        assertEquals(10, saved.usdtStartHour)
+        assertEquals(20, saved.usdtEndHour)
+        assertTrue(saved.onboardingDone)
+
+        // Valores fuera de rango se corrigen en lugar de guardarse tal cual
+        prefs.setSyncIntervalMinutes(7)
+        prefs.setBcvReportHour(23)
+        prefs.setUsdtEndHour(3)
+        val clamped = prefs.getSettings()
+        assertEquals(30, clamped.syncIntervalMinutes)
+        assertEquals(12, clamped.bcvReportHour)
+        assertEquals(14, clamped.usdtEndHour)
+    }
 }

@@ -7,6 +7,7 @@ import androidx.compose.ui.test.performClick
 import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -16,7 +17,11 @@ import org.robolectric.annotation.Config
 @Config(qualifiers = "w411dp-h900dp-xxhdpi", sdk = [36])
 class MainNavigationTest {
 
-    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    private val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @get:Rule val chain: RuleChain = RuleChain.outerRule(OnboardingDoneRule()).around(composeRule)
+
+    private val rule get() = composeRule
 
     private fun pressBack() {
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }

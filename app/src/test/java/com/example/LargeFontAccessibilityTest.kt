@@ -26,6 +26,7 @@ class LargeFontAccessibilityTest {
 
     @Before
     fun setUp() {
+        markOnboardingDone()
         RuntimeEnvironment.setFontScale(1.5f)
         scenario = ActivityScenario.launch(MainActivity::class.java)
         scenario.onActivity { assertEquals(1.5f, it.resources.configuration.fontScale, 0.001f) }

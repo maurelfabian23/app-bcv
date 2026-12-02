@@ -8,13 +8,15 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.util.Log
+import com.example.data.preferences.AppPreferences
+import com.example.data.preferences.AppSettings
 import java.util.Calendar
 
 /**
  * Gestor de programación exacta de alarmas del sistema para el envío
  * garantizado de notificaciones en segundo plano:
- * 1. Dólar y Euro BCV: Lunes a Viernes a las 8:00 AM.
- * 2. USDT P2P (referencia): Todos los días cada 2 horas (de 8:00 AM a 10:00 PM).
+ * 1. Dólar y Euro BCV: Lunes a Viernes a la hora elegida (8:00 AM por defecto).
+ * 2. USDT P2P (referencia): Todos los días cada 2 horas dentro de la ventana elegida (8:00 AM a 10:00 PM por defecto).
  */
 object RateAlarmScheduler {
 
@@ -50,27 +52,38 @@ object RateAlarmScheduler {
     }
 
     /**
-     * Programa o reprograma todas las alarmas periódicas exactas del sistema.
+     * Programa o reprograma todas las alarmas periódicas exactas del sistema con los horarios guardados
+     * por el usuario en los ajustes.
      */
-    fun scheduleAllAlarms(context: Context) {
-        scheduleBcvAlarm(context)
-        scheduleUsdtAlarm(context)
+    suspend fun scheduleAllAlarms(context: Context) {
+        scheduleAllAlarms(context, AppPreferences(context).getSettings())
+    }
+
+    /** Igual que [scheduleAllAlarms] pero con unos ajustes ya leídos. */
+    fun scheduleAllAlarms(context: Context, settings: AppSettings) {
+        scheduleBcvAlarm(context, settings)
+        scheduleUsdtAlarm(context, settings)
     }
 
     /**
-     * Programa la próxima alarma matutina de BCV (Lunes a Viernes a las 8:00 AM).
+     * Programa la próxima alarma matutina de BCV (Lunes a Viernes a la hora configurada, 8:00 AM por defecto).
      */
-    fun scheduleBcvAlarm(context: Context) {
-        val nextTriggerTime = calculateNextBcvAlarmTime(System.currentTimeMillis())
+    fun scheduleBcvAlarm(context: Context, settings: AppSettings) {
+        val nextTriggerTime = calculateNextBcvAlarmTime(System.currentTimeMillis(), settings.bcvReportHour)
         scheduleAlarm(context, ACTION_TRIGGER_BCV_ALARM, REQUEST_CODE_BCV, nextTriggerTime)
         Log.d(TAG, "Próxima alarma BCV programada para: $nextTriggerTime")
     }
 
     /**
-     * Programa la próxima alarma de USDT P2P (cada 2 horas entre las 8:00 AM y las 10:00 PM).
+     * Programa la próxima alarma de USDT P2P (cada 2 horas dentro de la ventana configurada,
+     * de 8:00 AM a 10:00 PM por defecto).
      */
-    fun scheduleUsdtAlarm(context: Context) {
-        val nextTriggerTime = calculateNextUsdtAlarmTime(System.currentTimeMillis())
+    fun scheduleUsdtAlarm(context: Context, settings: AppSettings) {
+        val nextTriggerTime = calculateNextUsdtAlarmTime(
+            System.currentTimeMillis(),
+            settings.usdtStartHour,
+            settings.usdtEndHour
+        )
         scheduleAlarm(context, ACTION_TRIGGER_USDT_ALARM, REQUEST_CODE_USDT, nextTriggerTime)
         Log.d(TAG, "Próxima alarma USDT programada para: $nextTriggerTime")
     }
@@ -150,19 +163,19 @@ object RateAlarmScheduler {
     /**
      * Calcula la marca de tiempo (epoch millis) para la próxima alarma de BCV:
      * - Días: Lunes a Viernes exclusivamente.
-     * - Hora: 8:00 AM (08:00:00).
-     * - Si hoy es fin de semana o ya pasaron las 8:00 AM de un viernes, salta al próximo Lunes a las 8:00 AM.
+     * - Hora: [hour] (8:00 AM por defecto).
+     * - Si hoy es fin de semana o ya pasó esa hora de un viernes, salta al próximo Lunes a la misma hora.
      */
-    fun calculateNextBcvAlarmTime(fromMillis: Long): Long {
+    fun calculateNextBcvAlarmTime(fromMillis: Long, hour: Int = AppSettings.DEFAULT_BCV_REPORT_HOUR): Long {
         val cal = Calendar.getInstance().apply {
             timeInMillis = fromMillis
-            set(Calendar.HOUR_OF_DAY, 8)
+            set(Calendar.HOUR_OF_DAY, hour)
             set(Calendar.MINUTE, 0)
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
         }
 
-        // Si ya pasaron las 8:00 AM de hoy (o faltan menos de 10 segundos), avanzamos al día siguiente
+        // Si ya pasó la hora de hoy de hoy (o faltan menos de 10 segundos), avanzamos al día siguiente
         if (cal.timeInMillis <= fromMillis + 10_000L) {
             cal.add(Calendar.DAY_OF_YEAR, 1)
         }
@@ -180,17 +193,21 @@ object RateAlarmScheduler {
     /**
      * Calcula la marca de tiempo para la próxima alarma de USDT P2P:
      * - Días: Todos los días (Lunes a Domingo).
-     * - Horas válidas: cada 2 horas entre 8:00 AM y 10:00 PM (8, 10, 12, 14, 16, 18, 20, 22).
-     * - Período silencioso nocturno: no notificar en la madrugada (después de las 22:00 salta a las 8:00 AM de mañana).
+     * - Horas válidas: cada 2 horas desde [startHour] hasta [endHour] (8, 10, ... 22 por defecto).
+     * - Período silencioso nocturno: no notificar fuera de esa ventana (pasada la última hora salta a [startHour] de mañana).
      */
-    fun calculateNextUsdtAlarmTime(fromMillis: Long): Long {
+    fun calculateNextUsdtAlarmTime(
+        fromMillis: Long,
+        startHour: Int = AppSettings.DEFAULT_USDT_START_HOUR,
+        endHour: Int = AppSettings.DEFAULT_USDT_END_HOUR
+    ): Long {
         val cal = Calendar.getInstance().apply {
             timeInMillis = fromMillis
         }
 
         val currentHour = cal.get(Calendar.HOUR_OF_DAY)
         val currentMinute = cal.get(Calendar.MINUTE)
-        val validHours = intArrayOf(8, 10, 12, 14, 16, 18, 20, 22)
+        val validHours = generateSequence(startHour) { it + 2 }.takeWhile { it <= endHour }.toList()
 
         // Buscar el próximo bloque de hoy
         val nextSlotHour = validHours.firstOrNull { h ->
@@ -207,9 +224,9 @@ object RateAlarmScheduler {
         if (nextSlotHour != null) {
             target.set(Calendar.HOUR_OF_DAY, nextSlotHour)
         } else {
-            // Ya pasaron las 10:00 PM (22:00) de hoy: programar para mañana a las 8:00 AM
+            // Ya pasó la última hora de la ventana de hoy: programar para mañana a la primera hora
             target.add(Calendar.DAY_OF_YEAR, 1)
-            target.set(Calendar.HOUR_OF_DAY, 8)
+            target.set(Calendar.HOUR_OF_DAY, startHour)
         }
 
         return target.timeInMillis

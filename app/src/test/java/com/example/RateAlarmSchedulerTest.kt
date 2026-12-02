@@ -151,4 +151,40 @@ class RateAlarmSchedulerTest {
         assertEquals(8, targetCal.get(Calendar.HOUR_OF_DAY)) // 8:00 AM
         assertEquals(0, targetCal.get(Calendar.MINUTE))
     }
+
+    @Test
+    fun bcv_alarm_uses_the_configured_hour() {
+        val cal = Calendar.getInstance().apply {
+            set(Calendar.YEAR, 2026); set(Calendar.MONTH, Calendar.JUNE); set(Calendar.DAY_OF_MONTH, 10) // miércoles
+            set(Calendar.HOUR_OF_DAY, 7); set(Calendar.MINUTE, 0)
+        }
+
+        val targetCal = Calendar.getInstance().apply {
+            timeInMillis = RateAlarmScheduler.calculateNextBcvAlarmTime(cal.timeInMillis, hour = 9)
+        }
+
+        assertEquals(10, targetCal.get(Calendar.DAY_OF_MONTH))
+        assertEquals(9, targetCal.get(Calendar.HOUR_OF_DAY))
+    }
+
+    @Test
+    fun usdt_alarm_respects_the_configured_window() {
+        fun next(day: Int, hour: Int, minute: Int): Calendar {
+            val from = Calendar.getInstance().apply {
+                set(Calendar.DAY_OF_MONTH, day); set(Calendar.HOUR_OF_DAY, hour); set(Calendar.MINUTE, minute)
+            }
+            return Calendar.getInstance().apply {
+                timeInMillis = RateAlarmScheduler.calculateNextUsdtAlarmTime(from.timeInMillis, startHour = 10, endHour = 18)
+            }
+        }
+
+        // Antes de la ventana: arranca a la primera hora
+        assertEquals(10, next(15, 7, 0).get(Calendar.HOUR_OF_DAY))
+        // Dentro de la ventana: sigue de 2 en 2 horas
+        assertEquals(14, next(15, 12, 5).get(Calendar.HOUR_OF_DAY))
+        // Pasada la última hora (18:00): silencio nocturno hasta mañana a las 10:00
+        val night = next(15, 18, 30)
+        assertEquals(16, night.get(Calendar.DAY_OF_MONTH))
+        assertEquals(10, night.get(Calendar.HOUR_OF_DAY))
+    }
 }

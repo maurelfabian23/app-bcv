@@ -2,7 +2,6 @@ package com.example
 
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
-import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
@@ -25,31 +24,15 @@ import androidx.compose.animation.togetherWith
 import androidx.core.animation.doOnEnd
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Calculate
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CurrencyExchange
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.DataUsage
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.CurrencyExchange
@@ -57,52 +40,47 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.ShowChart
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.screens.alerts.AlertsScreen
 import com.example.ui.screens.ChartHistoryScreen
 import com.example.ui.screens.RatesDashboardScreen
 import com.example.ui.theme.MyApplicationTheme
-import com.example.ui.theme.ThemeMode
 import com.example.ui.viewmodel.AlertsViewModel
 import com.example.ui.viewmodel.AppViewModelProvider
 import com.example.ui.viewmodel.ConverterViewModel
 import com.example.ui.viewmodel.RatesViewModel
+import com.example.ui.viewmodel.SettingsViewModel
+import com.example.ui.screens.settings.SettingsActions
+import com.example.ui.screens.settings.SettingsScreen
+import com.example.ui.screens.onboarding.OnboardingActions
+import com.example.ui.screens.onboarding.OnboardingScreen
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ui.screens.converter.ConverterContent
 import com.example.ui.screens.alerts.AlertsScreenActions
@@ -168,12 +146,13 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MainAppContent(
     viewModel: RatesViewModel,
+    settingsViewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
     converterViewModel: ConverterViewModel = viewModel(factory = AppViewModelProvider.Factory),
     alertsViewModel: AlertsViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
-    // Estado guardable: la pestaña y la hoja de ajustes sobreviven a rotaciones y a la recreación del proceso.
+    // Estado guardable: la pestaña y la pantalla de ajustes sobreviven a rotaciones y a la recreación del proceso.
     var currentDestination by rememberSaveable { mutableStateOf(AppDestination.RATES) }
-    var showSettingsSheet by rememberSaveable { mutableStateOf(false) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
     // Conserva el estado (scroll, campos) de cada pestaña al cambiar entre ellas.
     val saveableStateHolder = rememberSaveableStateHolder()
 
@@ -194,6 +173,8 @@ fun MainAppContent(
     val converterState by converterViewModel.converterState.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val dynamicColor by viewModel.dynamicColor.collectAsStateWithLifecycle()
+    val settingsState by settingsViewModel.settings.collectAsStateWithLifecycle()
+    val onboardingDone by viewModel.onboardingDone.collectAsStateWithLifecycle()
     val notificationSettings by alertsViewModel.notificationSettings.collectAsStateWithLifecycle()
 
     val alertsActions = remember(alertsViewModel) {
@@ -219,305 +200,208 @@ fun MainAppContent(
     }
 
     val triggeredAlertsCount = alerts.count { it.isTriggered }
+    // En pantallas anchas (tablet o móvil en horizontal) la navegación pasa a un rail lateral.
+    val isWide = LocalConfiguration.current.screenWidthDp >= WIDE_LAYOUT_MIN_WIDTH_DP
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = {
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surface,
-                tonalElevation = 6.dp,
-                modifier = Modifier.testTag("main_navigation_bar")
-            ) {
-                AppDestination.entries.forEach { destination ->
-                    val isSelected = destination == currentDestination
-                    NavigationBarItem(
-                        selected = isSelected,
-                        onClick = { currentDestination = destination },
-                        icon = {
-                            if (destination == AppDestination.ALERTS && triggeredAlertsCount > 0) {
-                                BadgedBox(
-                                    badge = {
-                                        Badge { Text(triggeredAlertsCount.toString()) }
-                                    }
-                                ) {
-                                    Icon(
-                                        imageVector = if (isSelected) destination.selectedIcon else destination.unselectedIcon,
-                                        contentDescription = stringResource(destination.titleRes)
-                                    )
-                                }
-                            } else {
-                                Icon(
-                                    imageVector = if (isSelected) destination.selectedIcon else destination.unselectedIcon,
-                                    contentDescription = stringResource(destination.titleRes)
-                                )
-                            }
-                        },
-                        label = {
-                            Text(
-                                text = stringResource(destination.titleRes),
-                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
-                                fontSize = 11.sp
-                            )
-                        },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
-                        ),
-                        modifier = Modifier.testTag(destination.testTag)
-                    )
-                }
-            }
-        }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            AnimatedContent(
-                targetState = currentDestination,
-                transitionSpec = {
-                    val isForward = targetState.ordinal > initialState.ordinal
-                    val enterTransition = slideInHorizontally(
-                        initialOffsetX = { fullWidth -> if (isForward) (fullWidth * 0.20f).toInt() else -(fullWidth * 0.20f).toInt() },
-                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
-                    ) + fadeIn(animationSpec = tween(280, easing = FastOutSlowInEasing))
-
-                    val exitTransition = slideOutHorizontally(
-                        targetOffsetX = { fullWidth -> if (isForward) -(fullWidth * 0.20f).toInt() else (fullWidth * 0.20f).toInt() },
-                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
-                    ) + fadeOut(animationSpec = tween(200, easing = FastOutSlowInEasing))
-
-                    enterTransition togetherWith exitTransition
-                },
-                label = "screen_transition"
-            ) { destination ->
-                saveableStateHolder.SaveableStateProvider(destination.name) {
-                    when (destination) {
-                        AppDestination.RATES -> RatesDashboardScreen(
-                            rates = rates,
-                            alerts = alerts,
-                            isRefreshing = isRefreshing,
-                            errorMessage = errorMessage,
-                            lowDataMode = lowDataMode,
-                            lastUpdatedTimestamp = lastRefreshTimestamp,
-                            onRefresh = { viewModel.refreshRates() },
-                            onDismissError = viewModel::clearError,
-                            onToggleLowDataMode = viewModel::toggleLowDataMode,
-                            onCreateAlert = alertsViewModel::createAlert,
-                            onNavigateToChart = { currencyId ->
-                                viewModel.selectChartCurrency(currencyId)
-                                currentDestination = AppDestination.CHART
-                            },
-                            onNavigateToConverter = { currencyId ->
-                                converterViewModel.setSourceCurrency(currencyId)
-                                currentDestination = AppDestination.CONVERTER
-                            },
-                            onNavigateToAlerts = {
-                                currentDestination = AppDestination.ALERTS
-                            },
-                            onOpenSettings = { showSettingsSheet = true }
-                        )
-                        AppDestination.CHART -> ChartHistoryScreen(
-                            rates = rates,
-                            selectedCurrencyId = selectedCurrencyId,
-                            selectedTimeframe = selectedTimeframe,
-                            historyData = historyData,
-                            onSelectCurrency = viewModel::selectChartCurrency,
-                            onSelectTimeframe = viewModel::selectTimeframe
-                        )
-                        AppDestination.CONVERTER -> ConverterContent(
-                            converterState = converterState,
-                            rates = rates,
-                            onAmountChange = converterViewModel::setInput,
-                            onSourceChange = converterViewModel::setSourceCurrency,
-                            onTargetChange = converterViewModel::setTargetCurrency,
-                            onSwap = converterViewModel::swapCurrencies,
-                            onPreset = converterViewModel::addPreset,
-                            onClear = converterViewModel::clearInput
-                        )
-                        AppDestination.ALERTS -> AlertsScreen(
-                            alerts = alerts,
-                            rates = rates,
-                            notificationSettings = notificationSettings,
-                            actions = alertsActions,
-                            onOpenSettings = { showSettingsSheet = true }
-                        )
-                    }
-                }
-            }
-        }
+    val settingsActions = remember(settingsViewModel) {
+        SettingsActions(
+            onBack = { showSettings = false },
+            onThemeMode = settingsViewModel::setThemeMode,
+            onDynamicColor = settingsViewModel::setDynamicColor,
+            onLowDataMode = settingsViewModel::setLowDataMode,
+            onSyncInterval = settingsViewModel::setSyncInterval,
+            onBcvHour = settingsViewModel::setBcvReportHour,
+            onUsdtStartHour = settingsViewModel::setUsdtStartHour,
+            onUsdtEndHour = settingsViewModel::setUsdtEndHour
+        )
     }
 
-    // Settings Modal Sheet
-    if (showSettingsSheet) {
-        val sheetState = rememberModalBottomSheetState()
-        val scope = rememberCoroutineScope()
-
-        ModalBottomSheet(
-            onDismissRequest = { showSettingsSheet = false },
-            sheetState = sheetState,
-            containerColor = MaterialTheme.colorScheme.surface
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 8.dp)
-                    .padding(bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.settings_title),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    IconButton(onClick = { showSettingsSheet = false }) {
-                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.settings_close))
-                    }
-                }
-
-                // Theme Mode Selector
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        text = stringResource(R.string.settings_appearance),
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        val modes = listOf(
-                            ThemeMode.SYSTEM to stringResource(R.string.settings_theme_system),
-                            ThemeMode.DARK to stringResource(R.string.settings_theme_dark),
-                            ThemeMode.LIGHT to stringResource(R.string.settings_theme_light)
-                        )
-                        modes.forEachIndexed { index, (mode, label) ->
-                            SegmentedButton(
-                                shape = SegmentedButtonDefaults.itemShape(index = index, count = modes.size),
-                                onClick = { viewModel.setThemeMode(mode) },
-                                selected = themeMode == mode,
-                                label = { Text(label, fontSize = 12.sp, fontWeight = if (themeMode == mode) FontWeight.ExtraBold else FontWeight.Bold) }
-                            )
-                        }
-                    }
-
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                modifier = Modifier.weight(1f),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Palette,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                                Column {
-                                    Text(
-                                        text = stringResource(R.string.settings_dynamic_color_title),
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.settings_dynamic_color_desc),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                            Switch(
-                                checked = dynamicColor,
-                                onCheckedChange = { checked -> viewModel.setDynamicColor(checked) }
-                            )
-                        }
-                    }
-                }
-
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-
-                // Low Data Mode
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = MaterialTheme.colorScheme.background,
+            bottomBar = {
+                if (!isWide) {
+                    NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 6.dp,
+                        modifier = Modifier.testTag("main_navigation_bar")
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.DataUsage,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Column {
-                            Text(
-                                text = stringResource(R.string.settings_low_data_title),
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = stringResource(R.string.settings_low_data_desc),
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                        AppDestination.entries.forEach { destination ->
+                            val isSelected = destination == currentDestination
+                            NavigationBarItem(
+                                selected = isSelected,
+                                onClick = { currentDestination = destination },
+                                icon = { DestinationIcon(destination, isSelected, triggeredAlertsCount) },
+                                label = { DestinationLabel(destination, isSelected) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                                ),
+                                modifier = Modifier.testTag(destination.testTag)
                             )
                         }
-                    }
-                    Switch(
-                        checked = lowDataMode,
-                        onCheckedChange = { viewModel.toggleLowDataMode() }
-                    )
-                }
-
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-
-                // Information
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                    )
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Info,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = stringResource(R.string.settings_sources_title),
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                        Text(
-                            text = stringResource(R.string.settings_sources_body),
-                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
                 }
             }
+        ) { innerPadding ->
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) {
+                if (isWide) {
+                    NavigationRail(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier.testTag("main_navigation_rail")
+                    ) {
+                        Spacer(modifier = Modifier.weight(1f))
+                        AppDestination.entries.forEach { destination ->
+                            val isSelected = destination == currentDestination
+                            NavigationRailItem(
+                                selected = isSelected,
+                                onClick = { currentDestination = destination },
+                                icon = { DestinationIcon(destination, isSelected, triggeredAlertsCount) },
+                                label = { DestinationLabel(destination, isSelected) },
+                                modifier = Modifier.testTag(destination.testTag)
+                            )
+                        }
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    contentAlignment = Alignment.TopCenter
+                ) {
+                    Box(modifier = Modifier.widthIn(max = MAX_CONTENT_WIDTH_DP.dp).fillMaxSize()) {
+                    AnimatedContent(
+                        targetState = currentDestination,
+                        transitionSpec = {
+                            val isForward = targetState.ordinal > initialState.ordinal
+                            val enterTransition = slideInHorizontally(
+                                initialOffsetX = { fullWidth -> if (isForward) (fullWidth * 0.20f).toInt() else -(fullWidth * 0.20f).toInt() },
+                                animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+                            ) + fadeIn(animationSpec = tween(280, easing = FastOutSlowInEasing))
+
+                            val exitTransition = slideOutHorizontally(
+                                targetOffsetX = { fullWidth -> if (isForward) -(fullWidth * 0.20f).toInt() else (fullWidth * 0.20f).toInt() },
+                                animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+                            ) + fadeOut(animationSpec = tween(200, easing = FastOutSlowInEasing))
+
+                            enterTransition togetherWith exitTransition
+                        },
+                        label = "screen_transition"
+                    ) { destination ->
+                        saveableStateHolder.SaveableStateProvider(destination.name) {
+                            when (destination) {
+                                AppDestination.RATES -> RatesDashboardScreen(
+                                    rates = rates,
+                                    alerts = alerts,
+                                    isRefreshing = isRefreshing,
+                                    errorMessage = errorMessage,
+                                    lowDataMode = lowDataMode,
+                                    lastUpdatedTimestamp = lastRefreshTimestamp,
+                                    onRefresh = { viewModel.refreshRates() },
+                                    onDismissError = viewModel::clearError,
+                                    onToggleLowDataMode = viewModel::toggleLowDataMode,
+                                    onCreateAlert = alertsViewModel::createAlert,
+                                    onNavigateToChart = { currencyId ->
+                                        viewModel.selectChartCurrency(currencyId)
+                                        currentDestination = AppDestination.CHART
+                                    },
+                                    onNavigateToConverter = { currencyId ->
+                                        converterViewModel.setSourceCurrency(currencyId)
+                                        currentDestination = AppDestination.CONVERTER
+                                    },
+                                    onNavigateToAlerts = {
+                                        currentDestination = AppDestination.ALERTS
+                                    },
+                                    onOpenSettings = { showSettings = true }
+                                )
+                                AppDestination.CHART -> ChartHistoryScreen(
+                                    rates = rates,
+                                    selectedCurrencyId = selectedCurrencyId,
+                                    selectedTimeframe = selectedTimeframe,
+                                    historyData = historyData,
+                                    onSelectCurrency = viewModel::selectChartCurrency,
+                                    onSelectTimeframe = viewModel::selectTimeframe
+                                )
+                                AppDestination.CONVERTER -> ConverterContent(
+                                    converterState = converterState,
+                                    rates = rates,
+                                    onAmountChange = converterViewModel::setInput,
+                                    onSourceChange = converterViewModel::setSourceCurrency,
+                                    onTargetChange = converterViewModel::setTargetCurrency,
+                                    onSwap = converterViewModel::swapCurrencies,
+                                    onPreset = converterViewModel::addPreset,
+                                    onClear = converterViewModel::clearInput
+                                )
+                                AppDestination.ALERTS -> AlertsScreen(
+                                    alerts = alerts,
+                                    rates = rates,
+                                    notificationSettings = notificationSettings,
+                                    actions = alertsActions,
+                                    onOpenSettings = { showSettings = true }
+                                )
+                            }
+                        }
+                    }
+                    }
+                }
+            }
+        }
+
+        // Ajustes: pantalla propia sobre la navegación; Atrás la cierra.
+        if (showSettings) {
+            BackHandler { showSettings = false }
+            SettingsScreen(
+                settings = settingsState,
+                versionName = BuildConfig.VERSION_NAME,
+                actions = settingsActions
+            )
+        }
+
+        // Guía inicial de permisos: solo la primera vez y siempre omitible.
+        if (!onboardingDone) {
+            OnboardingScreen(
+                actions = OnboardingActions(
+                    isIgnoringBatteryOptimizations = alertsViewModel::isIgnoringBatteryOptimizations,
+                    onRequestIgnoreBatteryOptimizations = alertsViewModel::requestIgnoreBatteryOptimizations,
+                    canScheduleExactAlarms = alertsViewModel::canScheduleExactAlarms,
+                    onRequestExactAlarmPermission = alertsViewModel::requestExactAlarmPermission,
+                    onFinish = settingsViewModel::completeOnboarding
+                )
+            )
         }
     }
 }
+
+@Composable
+private fun DestinationIcon(destination: AppDestination, isSelected: Boolean, triggeredAlertsCount: Int) {
+    val icon = if (isSelected) destination.selectedIcon else destination.unselectedIcon
+    if (destination == AppDestination.ALERTS && triggeredAlertsCount > 0) {
+        BadgedBox(badge = { Badge { Text(triggeredAlertsCount.toString()) } }) {
+            Icon(imageVector = icon, contentDescription = stringResource(destination.titleRes))
+        }
+    } else {
+        Icon(imageVector = icon, contentDescription = stringResource(destination.titleRes))
+    }
+}
+
+@Composable
+private fun DestinationLabel(destination: AppDestination, isSelected: Boolean) {
+    Text(
+        text = stringResource(destination.titleRes),
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold
+    )
+}
+
+/** Ancho mínimo (dp) a partir del cual se usa el rail lateral en vez de la barra inferior. */
+private const val WIDE_LAYOUT_MIN_WIDTH_DP = 600
+
+/** Ancho máximo (dp) del contenido para que no se estire en tablets. */
+private const val MAX_CONTENT_WIDTH_DP = 840

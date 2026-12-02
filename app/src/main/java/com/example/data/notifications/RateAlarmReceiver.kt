@@ -36,25 +36,27 @@ class RateAlarmReceiver : BroadcastReceiver() {
 
         CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
             try {
+                // 2. Conectar con base de datos y preferencias
+                val container = context.appContainer
+                val settings = container.appPreferences.getSettings()
+
                 // 1. Reprogramar inmediatamente la siguiente alarma para no romper la cadena
                 when (action) {
                     RateAlarmScheduler.ACTION_TRIGGER_BCV_ALARM -> {
-                        RateAlarmScheduler.scheduleBcvAlarm(context)
+                        RateAlarmScheduler.scheduleBcvAlarm(context, settings)
                     }
                     RateAlarmScheduler.ACTION_TRIGGER_USDT_ALARM -> {
-                        RateAlarmScheduler.scheduleUsdtAlarm(context)
+                        RateAlarmScheduler.scheduleUsdtAlarm(context, settings)
                     }
                     else -> {
-                        RateAlarmScheduler.scheduleAllAlarms(context)
+                        RateAlarmScheduler.scheduleAllAlarms(context, settings)
                     }
                 }
 
-                // 2. Conectar con base de datos y preferencias
-                val container = context.appContainer
                 val notificationHelper = container.notificationHelper
                 val notificationPreferences = container.notificationPreferences
                 val repository = container.repository
-                val lowDataMode = container.appPreferences.isLowDataMode()
+                val lowDataMode = settings.lowDataMode
 
                 // 3. Sincronizar cotizaciones desde las APIs oficiales. Las suscripciones de subida/bajada
                 // las atiende el worker periódico: aquí solo se entrega el reporte programado.
