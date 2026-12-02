@@ -55,11 +55,10 @@ import com.example.data.local.HistoricalRateEntity
 import com.example.data.local.RateEntity
 import com.example.ui.components.InteractiveRateChart
 import com.example.ui.theme.BearishRed
-import com.example.ui.theme.BinanceGold
+import com.example.ui.theme.UsdtGold
 import com.example.ui.theme.BullishGreen
 import com.example.ui.theme.EditorialIceBlue
 import com.example.ui.theme.EuroBlue
-import com.example.ui.theme.OkxBlue
 import com.example.ui.viewmodel.RatesViewModel
 import com.example.ui.viewmodel.TimeframeOption
 import java.util.Locale
@@ -77,8 +76,7 @@ fun ChartHistoryScreen(
     val currencyColor = when (selectedCurrencyId) {
         "USD_BCV" -> EditorialIceBlue
         "EUR_BCV" -> EuroBlue
-        "USDT_BINANCE" -> BinanceGold
-        "USDT_OKX" -> OkxBlue
+        "USDT_P2P" -> UsdtGold
         else -> MaterialTheme.colorScheme.primary
     }
 

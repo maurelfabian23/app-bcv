@@ -91,7 +91,7 @@ class RateRepository(
 
     /**
      * Sincroniza el historial real oficial desde ve.dolarapi.com para Dólar BCV y Euro BCV,
-     * y deriva el histórico del USDT estimado a partir del dólar paralelo.
+     * y usa el histórico del dólar paralelo como referencia del USDT P2P (sin diferenciales inventados).
      * Solo reemplaza el historial de las monedas cuya API respondió con datos.
      */
     suspend fun syncHistoricalRates(): Result<Unit> = withContext(Dispatchers.IO) {
@@ -107,16 +107,13 @@ class RateRepository(
 
                 val usdPoints = usdHistory.toEntities("USD_BCV", BigDecimal.ONE)
                 val eurPoints = eurHistory.toEntities("EUR_BCV", BigDecimal.ONE)
-                val binancePoints = parHistory.toEntities("USDT_BINANCE", BINANCE_FACTOR)
-                val okxPoints = parHistory.toEntities("USDT_OKX", OKX_FACTOR)
+                val usdtPoints = parHistory.toEntities("USDT_P2P", BigDecimal.ONE)
 
                 if (usdPoints.isNotEmpty()) rateDao.replaceHistory(listOf("USD_BCV"), usdPoints)
                 if (eurPoints.isNotEmpty()) rateDao.replaceHistory(listOf("EUR_BCV"), eurPoints)
-                if (binancePoints.isNotEmpty()) {
-                    rateDao.replaceHistory(listOf("USDT_BINANCE", "USDT_OKX"), binancePoints + okxPoints)
-                }
+                if (usdtPoints.isNotEmpty()) rateDao.replaceHistory(listOf("USDT_P2P"), usdtPoints)
 
-                if (usdPoints.isEmpty() && eurPoints.isEmpty() && binancePoints.isEmpty()) {
+                if (usdPoints.isEmpty() && eurPoints.isEmpty() && usdtPoints.isEmpty()) {
                     Result.failure(IllegalStateException("Ninguna API de historial respondió con datos"))
                 } else {
                     Result.success(Unit)
@@ -445,15 +442,11 @@ class RateRepository(
         private const val HISTORY_RETENTION_MS = 400L * 24 * 60 * 60 * 1000
         private const val LOW_DATA_MIN_INTERVAL_MS = 10L * 60 * 1000
 
-        /** Binance/OKX no se consultan directamente: se estiman desde la referencia P2P (±0.2%). */
-        private val BINANCE_FACTOR = BigDecimal("1.002")
-        private val OKX_FACTOR = BigDecimal("0.998")
-
         private val DEFINITIONS = listOf(
             RateDefinition("USD_BCV", "Dólar BCV", "USD", "Banco Central de Venezuela", Feed.USD),
             RateDefinition("EUR_BCV", "Euro BCV", "EUR", "Banco Central de Venezuela", Feed.EUR),
-            RateDefinition("USDT_BINANCE", "USDT Binance (P2P)", "USDT", "Binance P2P · estimado", Feed.P2P, BINANCE_FACTOR),
-            RateDefinition("USDT_OKX", "USDT OKX (P2P)", "USDT", "OKX P2P · estimado", Feed.P2P, OKX_FACTOR)
+            // No se consulta ningún exchange directamente: es la referencia P2P (Yadio / dólar paralelo) sin ajustes.
+            RateDefinition("USDT_P2P", "USDT P2P", "USDT", "Referencia P2P · Yadio / paralelo", Feed.P2P)
         )
 
         /** Construye el repositorio con la base de datos real de la app. */

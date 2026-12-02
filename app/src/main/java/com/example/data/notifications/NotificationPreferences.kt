@@ -59,18 +59,8 @@ class NotificationPreferences(private val context: Context) {
             lastNotifiedPrice = 0.0
         ),
         RateNotificationSetting(
-            currencyId = "USDT_BINANCE",
-            currencyName = "USDT Binance (P2P)",
-            symbol = "USDT",
-            isEnabled = true,
-            notifyOnRise = true,
-            notifyOnFall = true,
-            minPercentThreshold = 0.1,
-            lastNotifiedPrice = 0.0
-        ),
-        RateNotificationSetting(
-            currencyId = "USDT_OKX",
-            currencyName = "USDT OKX (P2P)",
+            currencyId = "USDT_P2P",
+            currencyName = "USDT P2P",
             symbol = "USDT",
             isEnabled = true,
             notifyOnRise = true,

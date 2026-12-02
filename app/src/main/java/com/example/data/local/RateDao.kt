@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 abstract class RateDao {
-    @Query("SELECT * FROM rates ORDER BY CASE currencyId WHEN 'USD_BCV' THEN 1 WHEN 'EUR_BCV' THEN 2 WHEN 'USDT_BINANCE' THEN 3 WHEN 'USDT_OKX' THEN 4 ELSE 5 END")
+    @Query("SELECT * FROM rates ORDER BY CASE currencyId WHEN 'USD_BCV' THEN 1 WHEN 'EUR_BCV' THEN 2 WHEN 'USDT_P2P' THEN 3 ELSE 4 END")
     abstract fun getAllRatesFlow(): Flow<List<RateEntity>>
 
     @Query("SELECT * FROM rates")

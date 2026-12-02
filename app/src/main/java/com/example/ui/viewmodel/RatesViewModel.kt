@@ -378,12 +378,15 @@ class RatesViewModel(application: Application) : AndroidViewModel(application) {
         RateSyncWorker.syncImmediately(getApplication())
     }
 
+    /** Prueba del reporte BCV con las tasas reales guardadas (nunca con precios de ejemplo). */
     fun sendTestBcvMorningNotification() {
-        notificationHelper.sendTestBcvMorningNotification()
+        val byId = latestRates.associateBy { it.currencyId }
+        notificationHelper.sendTestBcvMorningNotification(byId["USD_BCV"], byId["EUR_BCV"])
     }
 
+    /** Prueba del reporte USDT P2P con la tasa real guardada. */
     fun sendTestUsdtScheduledNotification() {
-        notificationHelper.sendTestUsdtScheduledNotification()
+        notificationHelper.sendTestUsdtScheduledNotification(latestRates.firstOrNull { it.currencyId == "USDT_P2P" })
     }
 
     fun isIgnoringBatteryOptimizations(): Boolean {

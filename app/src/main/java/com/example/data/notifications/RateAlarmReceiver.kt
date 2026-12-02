@@ -84,16 +84,11 @@ class RateAlarmReceiver : BroadcastReceiver() {
                         }
 
                         RateAlarmScheduler.ACTION_TRIGGER_USDT_ALARM -> {
-                            val binance = ratesMap["USDT_BINANCE"]
-                            val okx = ratesMap["USDT_OKX"]
-                            val binanceEnabled = settings["USDT_BINANCE"]?.isEnabled ?: true
-                            val okxEnabled = settings["USDT_OKX"]?.isEnabled ?: true
+                            val usdt = ratesMap["USDT_P2P"]
+                            val usdtEnabled = settings["USDT_P2P"]?.isEnabled ?: true
 
-                            if (binanceEnabled || okxEnabled) {
-                                notificationHelper.sendUsdtScheduledNotification(
-                                    binanceRate = if (binanceEnabled) binance else null,
-                                    okxRate = if (okxEnabled) okx else null
-                                )
+                            if (usdtEnabled) {
+                                notificationHelper.sendUsdtScheduledNotification(usdtRate = usdt)
                             }
                         }
                     }

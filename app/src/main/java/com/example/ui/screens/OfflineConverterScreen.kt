@@ -75,16 +75,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.RateEntity
 import com.example.data.util.MoneyMath
-import com.example.ui.theme.BinanceGold
-import com.example.ui.theme.BinanceGoldDark
+import com.example.ui.theme.UsdtGold
+import com.example.ui.theme.UsdtGoldDark
 import com.example.ui.theme.BullishGreen
 import com.example.ui.theme.BullishGreenDark
 import com.example.ui.theme.EditorialIceBlue
 import com.example.ui.theme.EditorialNavyMedium
 import com.example.ui.theme.EuroBlue
 import com.example.ui.theme.EuroBlueDark
-import com.example.ui.theme.OkxBlue
-import com.example.ui.theme.OkxBlueDark
 import com.example.ui.theme.WarningAmber
 import com.example.ui.theme.WarningAmberDark
 import com.example.ui.viewmodel.ConverterState
@@ -142,8 +140,7 @@ fun ConverterContent(
             CurrencyOption("VES", "Bolívares", "VES", primary),
             CurrencyOption("USD_BCV", "Dólar BCV", "USD", if (isLight) EditorialNavyMedium else EditorialIceBlue),
             CurrencyOption("EUR_BCV", "Euro BCV", "EUR", if (isLight) EuroBlueDark else EuroBlue),
-            CurrencyOption("USDT_BINANCE", "USDT Binance", "USDT", if (isLight) BinanceGoldDark else BinanceGold),
-            CurrencyOption("USDT_OKX", "USDT OKX", "USDT", if (isLight) OkxBlueDark else OkxBlue)
+            CurrencyOption("USDT_P2P", "USDT P2P", "USDT", if (isLight) UsdtGoldDark else UsdtGold)
         )
     }
     val optionsById = remember(currencyOptions) { currencyOptions.associateBy { it.id } }

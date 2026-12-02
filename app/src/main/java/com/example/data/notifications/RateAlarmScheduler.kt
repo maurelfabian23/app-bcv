@@ -12,7 +12,7 @@ import java.util.Calendar
  * Gestor de programación exacta de alarmas del sistema para el envío
  * garantizado de notificaciones en segundo plano:
  * 1. Dólar y Euro BCV: Lunes a Viernes a las 8:00 AM.
- * 2. USDT Binance y OKX: Todos los días cada 2 horas (de 8:00 AM a 10:00 PM).
+ * 2. USDT P2P (referencia): Todos los días cada 2 horas (de 8:00 AM a 10:00 PM).
  */
 object RateAlarmScheduler {
 
@@ -153,7 +153,7 @@ object RateAlarmScheduler {
     }
 
     /**
-     * Calcula la marca de tiempo para la próxima alarma de USDT (Binance y OKX):
+     * Calcula la marca de tiempo para la próxima alarma de USDT P2P:
      * - Días: Todos los días (Lunes a Domingo).
      * - Horas válidas: cada 2 horas entre 8:00 AM y 10:00 PM (8, 10, 12, 14, 16, 18, 20, 22).
      * - Período silencioso nocturno: no notificar en la madrugada (después de las 22:00 salta a las 8:00 AM de mañana).

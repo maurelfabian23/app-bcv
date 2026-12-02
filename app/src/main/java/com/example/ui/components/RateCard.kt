@@ -56,16 +56,14 @@ import androidx.compose.ui.unit.sp
 import com.example.data.local.RateEntity
 import com.example.ui.theme.BearishRed
 import com.example.ui.theme.BearishRedDark
-import com.example.ui.theme.BinanceGold
-import com.example.ui.theme.BinanceGoldDark
+import com.example.ui.theme.UsdtGold
+import com.example.ui.theme.UsdtGoldDark
 import com.example.ui.theme.BullishGreen
 import com.example.ui.theme.BullishGreenDark
 import com.example.ui.theme.EditorialIceBlue
 import com.example.ui.theme.EditorialNavyDeep
 import com.example.ui.theme.EuroBlue
 import com.example.ui.theme.EuroBlueDark
-import com.example.ui.theme.OkxBlue
-import com.example.ui.theme.OkxBlueDark
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -92,21 +90,19 @@ fun RateCard(
     val badgeContentColor = when (rate.currencyId) {
         "USD_BCV" -> if (isDarkTheme) EditorialIceBlue else EditorialNavyDeep
         "EUR_BCV" -> if (isDarkTheme) EuroBlue else EuroBlueDark
-        "USDT_BINANCE" -> if (isDarkTheme) BinanceGold else BinanceGoldDark
-        "USDT_OKX" -> if (isDarkTheme) OkxBlue else OkxBlueDark
+        "USDT_P2P" -> if (isDarkTheme) UsdtGold else UsdtGoldDark
         else -> MaterialTheme.colorScheme.primary
     }
 
     val badgeContainerColor = when (rate.currencyId) {
         "USD_BCV" -> if (isDarkTheme) EditorialIceBlue.copy(alpha = 0.15f) else EditorialIceBlue.copy(alpha = 0.35f)
         "EUR_BCV" -> if (isDarkTheme) EuroBlue.copy(alpha = 0.15f) else EuroBlue.copy(alpha = 0.2f)
-        "USDT_BINANCE" -> if (isDarkTheme) BinanceGold.copy(alpha = 0.15f) else BinanceGold.copy(alpha = 0.2f)
-        "USDT_OKX" -> if (isDarkTheme) OkxBlue.copy(alpha = 0.15f) else OkxBlue.copy(alpha = 0.2f)
+        "USDT_P2P" -> if (isDarkTheme) UsdtGold.copy(alpha = 0.15f) else UsdtGold.copy(alpha = 0.2f)
         else -> MaterialTheme.colorScheme.surfaceVariant
     }
 
     val badgeBorderColor = when (rate.currencyId) {
-        "USD_BCV", "EUR_BCV", "USDT_BINANCE", "USDT_OKX" ->
+        "USD_BCV", "EUR_BCV", "USDT_P2P" ->
             badgeContentColor.copy(alpha = if (isDarkTheme) 0.3f else 0.25f)
         else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
     }
@@ -395,13 +391,12 @@ fun RateCard(
                                 text = when (rate.currencyId) {
                                     "USD_BCV" -> "$"
                                     "EUR_BCV" -> "€"
-                                    "USDT_BINANCE" -> "₮"
-                                    "USDT_OKX" -> "OKX"
+                                    "USDT_P2P" -> "₮"
                                     else -> "Bs"
                                 },
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.ExtraBold,
-                                    fontSize = if (rate.currencyId == "USDT_OKX") 11.sp else 18.sp
+                                    fontSize = 18.sp
                                 ),
                                 color = badgeContentColor
                             )
@@ -563,7 +558,7 @@ fun RateCard(
                             Icon(
                                 imageVector = Icons.Default.AddAlert,
                                 contentDescription = "Crear Alerta",
-                                tint = if (isDarkTheme) BinanceGold else BinanceGoldDark,
+                                tint = if (isDarkTheme) UsdtGold else UsdtGoldDark,
                                 modifier = Modifier.size(18.dp)
                             )
                         }

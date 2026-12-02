@@ -1,9 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -43,7 +41,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -65,6 +65,7 @@ import com.example.ui.theme.BullishGreen
 import com.example.ui.theme.EditorialIceBlue
 import com.example.ui.theme.WarningAmber
 import com.example.ui.viewmodel.RatesViewModel
+import kotlinx.coroutines.delay
 import java.util.Locale
 
 @Composable
@@ -74,6 +75,7 @@ fun RatesDashboardScreen(
     isRefreshing: Boolean,
     errorMessage: String?,
     lowDataMode: Boolean,
+    lastUpdatedTimestamp: Long,
     viewModel: RatesViewModel,
     onNavigateToChart: (currencyId: String) -> Unit,
     onNavigateToConverter: (currencyId: String) -> Unit,
@@ -86,33 +88,38 @@ fun RatesDashboardScreen(
 
     val triggeredAlerts = remember(alerts) { alerts.filter { it.isTriggered } }
 
-    val infiniteTransition = rememberInfiniteTransition(label = "refresh_spin")
-    val rotation = infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1000, easing = LinearEasing)
-        ),
-        label = "rotation"
-    )
+    // El giro del botón de refrescar solo existe mientras se está sincronizando: sin animaciones infinitas en reposo.
+    val rotation = if (isRefreshing) {
+        val infiniteTransition = rememberInfiniteTransition(label = "refresh_spin")
+        infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1000, easing = LinearEasing)
+            ),
+            label = "rotation"
+        ).value
+    } else {
+        0f
+    }
 
-    val pulseAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.4f,
-        targetValue = 1.0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1200, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulse_alpha"
-    )
+    // Reloj que se renueva cada 30 s para mantener al día el texto "Actualizado hace X".
+    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(30_000L)
+            nowMillis = System.currentTimeMillis()
+        }
+    }
 
     // Memoize spread and list filtering so it only recalculates when rates change
     val (primaryRate, otherRates, spreadPercent) = remember(rates) {
         val usdBcv = rates.find { it.currencyId == "USD_BCV" }?.priceVes ?: 0.0
-        val usdtBinance = rates.find { it.currencyId == "USDT_BINANCE" }?.priceVes ?: 0.0
-        val spread = if (usdBcv > 0 && usdtBinance > 0) {
-            ((usdtBinance - usdBcv) / usdBcv) * 100.0
-        } else 0.0
+        val usdtP2p = rates.find { it.currencyId == "USDT_P2P" }?.priceVes ?: 0.0
+        // Sin datos de alguna de las dos tasas no hay brecha que mostrar (nunca se inventa un 0 %).
+        val spread: Double? = if (usdBcv > 0 && usdtP2p > 0) {
+            ((usdtP2p - usdBcv) / usdBcv) * 100.0
+        } else null
 
         val primary = rates.find { it.currencyId == "USD_BCV" } ?: rates.firstOrNull()
         val others = rates.filter { it.currencyId != (primary?.currencyId ?: "") }
@@ -138,6 +145,10 @@ fun RatesDashboardScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        val freshness = remember(lastUpdatedTimestamp, nowMillis) {
+                            describeFreshness(lastUpdatedTimestamp, nowMillis)
+                        }
+                        val freshnessColor = if (freshness.isStale) WarningAmber else BullishGreen
                         Surface(
                             shape = RoundedCornerShape(6.dp),
                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
@@ -151,15 +162,16 @@ fun RatesDashboardScreen(
                                     modifier = Modifier
                                         .size(6.dp)
                                         .clip(CircleShape)
-                                        .background(BullishGreen.copy(alpha = pulseAlpha))
+                                        .background(freshnessColor)
                                 )
                                 Text(
-                                    text = "EN VIVO · BCV & P2P",
+                                    text = freshness.label,
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontWeight = FontWeight.ExtraBold,
-                                        letterSpacing = 1.5.sp
+                                        letterSpacing = 1.sp
                                     ),
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.testTag("rates_freshness_label")
                                 )
                             }
                         }
@@ -199,7 +211,7 @@ fun RatesDashboardScreen(
                                 contentDescription = "Actualizar",
                                 modifier = Modifier
                                     .size(20.dp)
-                                    .graphicsLayer { rotationZ = if (isRefreshing) rotation.value else 0f },
+                                    .graphicsLayer { rotationZ = rotation },
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -414,7 +426,7 @@ fun RatesDashboardScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = String.format(Locale.US, "+%.2f%%", spreadPercent),
+                                text = spreadPercent?.let { String.format(Locale.US, "%+.2f%%", it) } ?: "—",
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -538,3 +550,26 @@ fun RatesDashboardScreen(
     }
 }
 
+
+/** Texto y estado de frescura de los datos mostrados en el encabezado. */
+internal data class DataFreshness(val label: String, val isStale: Boolean)
+
+/** Pasado este tiempo sin actualizar, los datos se marcan como desactualizados. */
+private const val STALE_AFTER_MS = 2L * 60 * 60 * 1000
+
+/**
+ * Describe cuán recientes son los datos: "ACTUALIZADO HACE 5 MIN". Con [lastUpdated] en 0 aún no
+ * hay datos reales guardados.
+ */
+internal fun describeFreshness(lastUpdated: Long, now: Long): DataFreshness {
+    if (lastUpdated <= 0L) return DataFreshness("SIN DATOS AÚN", isStale = true)
+    val elapsed = (now - lastUpdated).coerceAtLeast(0L)
+    val minutes = elapsed / 60_000L
+    val label = when {
+        minutes < 1L -> "ACTUALIZADO AHORA"
+        minutes < 60L -> "ACTUALIZADO HACE $minutes MIN"
+        minutes < 24L * 60L -> "ACTUALIZADO HACE ${minutes / 60L} H"
+        else -> "ACTUALIZADO HACE ${minutes / (24L * 60L)} D"
+    }
+    return DataFreshness(label, isStale = elapsed >= STALE_AFTER_MS)
+}

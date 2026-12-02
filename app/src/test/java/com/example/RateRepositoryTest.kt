@@ -97,16 +97,16 @@ class RateRepositoryTest {
     }
 
     @Test
-    fun successStoresAllFourRatesFromRealResponses() = runBlocking {
+    fun successStoresAllThreeRatesFromRealResponses() = runBlocking {
         val result = repository.refreshRates()
 
         assertEquals(RefreshStatus.SUCCESS, result.status)
         val byId = result.rates.associateBy { it.currencyId }
         assertEquals(100.0, byId.getValue("USD_BCV").priceVes, 0.0)
         assertEquals(110.0, byId.getValue("EUR_BCV").priceVes, 0.0)
-        // Yadio (160) tiene prioridad en modo estándar; Binance +0.2%, OKX -0.2%
-        assertEquals(160.32, byId.getValue("USDT_BINANCE").priceVes, 0.0)
-        assertEquals(159.68, byId.getValue("USDT_OKX").priceVes, 0.0)
+        // Yadio (160) tiene prioridad en modo estándar y se guarda tal cual, sin diferenciales inventados.
+        assertEquals(160.0, byId.getValue("USDT_P2P").priceVes, 0.0)
+        assertEquals(setOf("USD_BCV", "EUR_BCV", "USDT_P2P"), byId.keys)
         assertEquals(1, database.rateDao().getHistoryCount("USD_BCV"))
     }
 
@@ -151,9 +151,9 @@ class RateRepositoryTest {
     fun p2pFallsBackToParaleloWhenYadioFails() = runBlocking {
         api.yadio = null
 
-        val binance = repository.refreshRates().rates.first { it.currencyId == "USDT_BINANCE" }
+        val usdt = repository.refreshRates().rates.first { it.currencyId == "USDT_P2P" }
 
-        assertEquals(150.3, binance.priceVes, 0.0)
+        assertEquals(150.0, usdt.priceVes, 0.0)
     }
 
     @Test
@@ -164,7 +164,7 @@ class RateRepositoryTest {
         val result = repository.refreshRates()
 
         assertEquals(RefreshStatus.PARTIAL, result.status)
-        assertTrue(result.failedSources.containsAll(listOf("USDT Binance (P2P)", "USDT OKX (P2P)")))
+        assertTrue(result.failedSources.contains("USDT P2P"))
         assertEquals(setOf("USD_BCV", "EUR_BCV"), result.rates.map { it.currencyId }.toSet())
     }
 
@@ -195,10 +195,10 @@ class RateRepositoryTest {
     fun lowDataModeUsesYadioOnlyAsFallback() = runBlocking {
         api.paralelo = null
 
-        val binance = repository.refreshRates(lowDataMode = true).rates.first { it.currencyId == "USDT_BINANCE" }
+        val usdt = repository.refreshRates(lowDataMode = true).rates.first { it.currencyId == "USDT_P2P" }
 
         assertTrue(api.calls.contains("yadio"))
-        assertEquals(160.32, binance.priceVes, 0.0)
+        assertEquals(160.0, usdt.priceVes, 0.0)
     }
 
     @Test

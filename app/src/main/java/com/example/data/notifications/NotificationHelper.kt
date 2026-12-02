@@ -111,7 +111,7 @@ class NotificationHelper(private val context: Context) {
         if (!hasNotificationPermission()) return
         if (usdRate == null && eurRate == null) return
 
-        val title = "🏛️ Cotizaciones BCV Oficial (8:00 AM)"
+        val title = "🏛️ Tasas oficiales vigentes del BCV"
         val lines = mutableListOf<String>()
 
         if (usdRate != null) {
@@ -125,7 +125,7 @@ class NotificationHelper(private val context: Context) {
 
         val content = lines.joinToString("  |  ")
         val bigText = buildString {
-            append("Apertura oficial del mercado cambiario venezolano:\n\n")
+            append("Tasas oficiales del Banco Central de Venezuela vigentes al sincronizar:\n\n")
             lines.forEach { append("$it\n") }
             append("\nTasas publicadas por el Banco Central de Venezuela. Toca para calcular o convertir.")
         }
@@ -151,32 +151,24 @@ class NotificationHelper(private val context: Context) {
 
     /**
      * Envía la actualización programada de USDT en el mercado P2P (cada 2 horas entre las 8:00 AM y las 10:00 PM).
+     * Es una referencia P2P (Yadio / dólar paralelo), no el precio directo de un exchange.
      */
-    fun sendUsdtScheduledNotification(
-        binanceRate: RateEntity?,
-        okxRate: RateEntity?
-    ) {
+    fun sendUsdtScheduledNotification(usdtRate: RateEntity?) {
         if (!hasNotificationPermission()) return
-        if (binanceRate == null && okxRate == null) return
+        if (usdtRate == null) return
 
         val timeFormat = SimpleDateFormat("hh:mm a", Locale.getDefault())
         val timeStr = timeFormat.format(Date())
 
-        val title = "🪙 USDT P2P · Cotización ($timeStr)"
+        val title = "🪙 USDT P2P · Referencia ($timeStr)"
         val lines = mutableListOf<String>()
 
-        if (binanceRate != null) {
-            val bSign = if (binanceRate.changePercent >= 0) "+" else ""
-            lines.add("• Binance P2P: ${String.format(Locale.US, "%.2f", binanceRate.priceVes)} VES ($bSign${String.format(Locale.US, "%.2f", binanceRate.changePercent)}%)")
-        }
-        if (okxRate != null) {
-            val oSign = if (okxRate.changePercent >= 0) "+" else ""
-            lines.add("• OKX P2P: ${String.format(Locale.US, "%.2f", okxRate.priceVes)} VES ($oSign${String.format(Locale.US, "%.2f", okxRate.changePercent)}%)")
-        }
+        val sign = if (usdtRate.changePercent >= 0) "+" else ""
+        lines.add("• USDT P2P (ref.): ${String.format(Locale.US, "%.2f", usdtRate.priceVes)} VES ($sign${String.format(Locale.US, "%.2f", usdtRate.changePercent)}%)")
 
         val content = lines.joinToString("  |  ")
         val bigText = buildString {
-            append("Mercado P2P en vivo ($timeStr):\n\n")
+            append("Referencia del mercado P2P al sincronizar ($timeStr):\n\n")
             lines.forEach { append("$it\n") }
             append("\nActualización cada 2 horas (08:00 AM a 10:00 PM). Madrugadas silenciadas.")
         }
@@ -298,17 +290,42 @@ class NotificationHelper(private val context: Context) {
         }
     }
 
-    fun sendTestBcvMorningNotification() {
+    /**
+     * Prueba del reporte BCV con las tasas reales guardadas. Si todavía no hay datos reales, avisa de ello
+     * en lugar de mostrar precios de ejemplo.
+     */
+    fun sendTestBcvMorningNotification(usdRate: RateEntity?, eurRate: RateEntity?) {
         if (!hasNotificationPermission()) return
-        val testUsd = RateEntity("USD_BCV", "Dólar BCV", "USD", 804.81, 0.45, 3.64, System.currentTimeMillis(), "BCV", 806.0, 801.18, 801.18)
-        val testEur = RateEntity("EUR_BCV", "Euro BCV", "EUR", 932.81, 0.40, 3.72, System.currentTimeMillis(), "BCV", 935.0, 929.09, 929.09)
-        sendBcvMorningNotification(testUsd, testEur)
+        if (usdRate == null && eurRate == null) {
+            sendNoDataTestNotification()
+            return
+        }
+        sendBcvMorningNotification(usdRate, eurRate)
     }
 
-    fun sendTestUsdtScheduledNotification() {
+    /** Prueba del reporte USDT con la tasa real guardada (o aviso si aún no hay datos). */
+    fun sendTestUsdtScheduledNotification(usdtRate: RateEntity?) {
         if (!hasNotificationPermission()) return
-        val testBinance = RateEntity("USDT_BINANCE", "USDT Binance (P2P)", "USDT", 934.50, 0.85, 7.80, System.currentTimeMillis(), "Binance", 942.0, 928.0, 926.70)
-        val testOkx = RateEntity("USDT_OKX", "USDT OKX (P2P)", "USDT", 931.20, 0.72, 6.70, System.currentTimeMillis(), "OKX", 939.5, 925.0, 924.50)
-        sendUsdtScheduledNotification(testBinance, testOkx)
+        if (usdtRate == null) {
+            sendNoDataTestNotification()
+            return
+        }
+        sendUsdtScheduledNotification(usdtRate)
+    }
+
+    private fun sendNoDataTestNotification() {
+        val notification = NotificationCompat.Builder(context, CHANNEL_SCHEDULED_REPORTS)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("Sin datos guardados todavía")
+            .setContentText("Conéctate a internet y actualiza las tasas para probar este reporte con datos reales.")
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .setContentIntent(getPendingIntent())
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify(9998, notification)
+        } catch (_: Exception) {
+            // Notification failed or permission revoked
+        }
     }
 }

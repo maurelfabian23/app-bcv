@@ -161,6 +161,7 @@ fun MainAppContent(viewModel: RatesViewModel) {
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val errorMessage by viewModel.errorMessage.collectAsStateWithLifecycle()
     val lowDataMode by viewModel.lowDataMode.collectAsStateWithLifecycle()
+    val lastRefreshTimestamp by viewModel.lastRefreshTimestamp.collectAsStateWithLifecycle()
     val selectedCurrencyId by viewModel.selectedChartCurrencyId.collectAsStateWithLifecycle()
     val selectedTimeframe by viewModel.selectedTimeframe.collectAsStateWithLifecycle()
     val historyData by viewModel.chartHistoryData.collectAsStateWithLifecycle()
@@ -251,6 +252,7 @@ fun MainAppContent(viewModel: RatesViewModel) {
                         isRefreshing = isRefreshing,
                         errorMessage = errorMessage,
                         lowDataMode = lowDataMode,
+                        lastUpdatedTimestamp = lastRefreshTimestamp,
                         viewModel = viewModel,
                         onNavigateToChart = { currencyId ->
                             viewModel.selectChartCurrency(currencyId)
@@ -448,7 +450,7 @@ fun MainAppContent(viewModel: RatesViewModel) {
                             )
                         }
                         Text(
-                            text = "• Dólar & Euro: Banco Central de Venezuela (Oficial)\n• USDT Binance: Cotizaciones P2P / Spot\n• USDT OKX: Mercado P2P OKX\n• Gráficos & Historial: Base de datos local Room",
+                            text = "• Dólar & Euro: Banco Central de Venezuela (Oficial)\n• USDT P2P: referencia de mercado (Yadio / dólar paralelo), no precio directo de un exchange\n• Gráficos & Historial: Base de datos local Room",
                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

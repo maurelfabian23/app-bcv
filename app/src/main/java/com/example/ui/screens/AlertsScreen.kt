@@ -34,6 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import android.widget.Toast
 import androidx.compose.material.icons.filled.Sync
+import com.example.BuildConfig
 import com.example.data.worker.RateSyncWorker
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
@@ -422,45 +423,48 @@ fun AlertsScreen(
                         }
 
                         Text(
-                            text = "• 🏛️ Dólar & Euro BCV: Lunes a Viernes a las 8:00 AM (Apertura oficial del mercado).\n• 🪙 USDT Binance & OKX: Todos los días cada 2 horas de 8:00 AM a 10:00 PM.\n• 🌙 Madrugadas Silenciosas: No se envían notificaciones entre las 10:00 PM y las 8:00 AM para proteger tu descanso.",
+                            text = "• 🏛️ Dólar & Euro BCV: Lunes a Viernes a las 8:00 AM (tasas oficiales vigentes al sincronizar).\n• 🪙 USDT P2P (referencia de mercado): Todos los días cada 2 horas de 8:00 AM a 10:00 PM.\n• 🌙 Madrugadas Silenciosas: No se envían notificaciones entre las 10:00 PM y las 8:00 AM para proteger tu descanso.",
                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium, lineHeight = 20.sp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = {
-                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasPostNotificationPermission) {
-                                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                    } else {
-                                        viewModel.sendTestBcvMorningNotification()
-                                        Toast.makeText(context, "Notificación BCV 8:00 AM enviada.", Toast.LENGTH_SHORT).show()
-                                    }
-                                },
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.weight(1f),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                        // Las pruebas de reportes programados solo existen en compilaciones de depuración.
+                        if (BuildConfig.DEBUG) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text("Probar BCV (8 AM)", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-                            }
+                                OutlinedButton(
+                                    onClick = {
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasPostNotificationPermission) {
+                                            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                        } else {
+                                            viewModel.sendTestBcvMorningNotification()
+                                            Toast.makeText(context, "Notificación BCV 8:00 AM enviada.", Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                                ) {
+                                    Text("Probar BCV (8 AM)", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                                }
 
-                            OutlinedButton(
-                                onClick = {
-                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasPostNotificationPermission) {
-                                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                    } else {
-                                        viewModel.sendTestUsdtScheduledNotification()
-                                        Toast.makeText(context, "Notificación USDT enviada.", Toast.LENGTH_SHORT).show()
-                                    }
-                                },
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.weight(1f),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
-                            ) {
-                                Text("Probar USDT (2H)", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                                OutlinedButton(
+                                    onClick = {
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasPostNotificationPermission) {
+                                            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                        } else {
+                                            viewModel.sendTestUsdtScheduledNotification()
+                                            Toast.makeText(context, "Notificación USDT enviada.", Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                                ) {
+                                    Text("Probar USDT (2H)", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                                }
                             }
                         }
 
@@ -944,7 +948,7 @@ private fun CurrencyNotificationCard(
                         color = when (setting.currencyId) {
                             "USD_BCV" -> BullishGreen.copy(alpha = 0.15f)
                             "EUR_BCV" -> Color(0xFF1E88E5).copy(alpha = 0.15f)
-                            "USDT_BINANCE" -> Color(0xFFF3BA2F).copy(alpha = 0.2f)
+                            "USDT_P2P" -> Color(0xFFF3BA2F).copy(alpha = 0.2f)
                             else -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
                         },
                         modifier = Modifier.size(42.dp)
@@ -959,7 +963,7 @@ private fun CurrencyNotificationCard(
                                 color = when (setting.currencyId) {
                                     "USD_BCV" -> BullishGreen
                                     "EUR_BCV" -> Color(0xFF1E88E5)
-                                    "USDT_BINANCE" -> Color(0xFFE5A910)
+                                    "USDT_P2P" -> Color(0xFFE5A910)
                                     else -> MaterialTheme.colorScheme.primary
                                 }
                             )

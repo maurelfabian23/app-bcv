@@ -46,7 +46,7 @@ class ConverterCalculatorTest {
 
     @Test
     fun missingRateYieldsZeroInsteadOfAssumingOne() {
-        val state = ConverterState(amountInput = "100", sourceCurrencyId = "USDT_OKX", targetCurrencyId = "VES")
+        val state = ConverterState(amountInput = "100", sourceCurrencyId = "USDT_P2P", targetCurrencyId = "VES")
         val result = ConverterCalculator.calculate(state, rates)
         assertEquals(0.0, result.convertedAmount, 0.0)
         assertEquals(0.0, result.exchangeRateUsed, 0.0)
