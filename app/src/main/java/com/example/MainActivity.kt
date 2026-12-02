@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.annotation.StringRes
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -88,6 +89,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -101,15 +103,15 @@ import com.example.ui.theme.ThemeMode
 import com.example.ui.viewmodel.RatesViewModel
 
 enum class AppDestination(
-    val title: String,
+    @StringRes val titleRes: Int,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector,
     val testTag: String
 ) {
-    RATES("Tasas", Icons.Filled.CurrencyExchange, Icons.Outlined.CurrencyExchange, "nav_rates"),
-    CHART("Gráficos", Icons.Filled.ShowChart, Icons.Outlined.ShowChart, "nav_charts"),
-    CONVERTER("Convertidor", Icons.Filled.Calculate, Icons.Outlined.Calculate, "nav_converter"),
-    ALERTS("Alertas", Icons.Filled.Notifications, Icons.Outlined.Notifications, "nav_alerts")
+    RATES(R.string.nav_rates, Icons.Filled.CurrencyExchange, Icons.Outlined.CurrencyExchange, "nav_rates"),
+    CHART(R.string.nav_charts, Icons.Filled.ShowChart, Icons.Outlined.ShowChart, "nav_charts"),
+    CONVERTER(R.string.nav_converter, Icons.Filled.Calculate, Icons.Outlined.Calculate, "nav_converter"),
+    ALERTS(R.string.nav_alerts, Icons.Filled.Notifications, Icons.Outlined.Notifications, "nav_alerts")
 }
 
 class MainActivity : ComponentActivity() {
@@ -209,19 +211,19 @@ fun MainAppContent(viewModel: RatesViewModel) {
                                 ) {
                                     Icon(
                                         imageVector = if (isSelected) destination.selectedIcon else destination.unselectedIcon,
-                                        contentDescription = destination.title
+                                        contentDescription = stringResource(destination.titleRes)
                                     )
                                 }
                             } else {
                                 Icon(
                                     imageVector = if (isSelected) destination.selectedIcon else destination.unselectedIcon,
-                                    contentDescription = destination.title
+                                    contentDescription = stringResource(destination.titleRes)
                                 )
                             }
                         },
                         label = {
                             Text(
-                                text = destination.title,
+                                text = stringResource(destination.titleRes),
                                 fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
                                 fontSize = 11.sp
                             )
@@ -330,27 +332,27 @@ fun MainAppContent(viewModel: RatesViewModel) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Configuración & Opciones",
+                        text = stringResource(R.string.settings_title),
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     IconButton(onClick = { showSettingsSheet = false }) {
-                        Icon(Icons.Default.Close, contentDescription = "Cerrar")
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.settings_close))
                     }
                 }
 
                 // Theme Mode Selector
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        text = "Apariencia (Modo Oscuro)",
+                        text = stringResource(R.string.settings_appearance),
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                         val modes = listOf(
-                            ThemeMode.SYSTEM to "Automático",
-                            ThemeMode.DARK to "Oscuro",
-                            ThemeMode.LIGHT to "Claro"
+                            ThemeMode.SYSTEM to stringResource(R.string.settings_theme_system),
+                            ThemeMode.DARK to stringResource(R.string.settings_theme_dark),
+                            ThemeMode.LIGHT to stringResource(R.string.settings_theme_light)
                         )
                         modes.forEachIndexed { index, (mode, label) ->
                             SegmentedButton(
@@ -380,12 +382,12 @@ fun MainAppContent(viewModel: RatesViewModel) {
                                 )
                                 Column {
                                     Text(
-                                        text = "Color dinámico (Material You)",
+                                        text = stringResource(R.string.settings_dynamic_color_title),
                                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = "Adapta la paleta de la interfaz al fondo de pantalla de tu dispositivo (Android 12+)",
+                                        text = stringResource(R.string.settings_dynamic_color_desc),
                                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -419,12 +421,12 @@ fun MainAppContent(viewModel: RatesViewModel) {
                         )
                         Column {
                             Text(
-                                text = "Ahorro de Datos Máximo",
+                                text = stringResource(R.string.settings_low_data_title),
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Optimiza llamadas de red y usa el caché local SQLite",
+                                text = stringResource(R.string.settings_low_data_desc),
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -461,13 +463,13 @@ fun MainAppContent(viewModel: RatesViewModel) {
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "Fuentes de Información",
+                                text = stringResource(R.string.settings_sources_title),
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                         Text(
-                            text = "• Dólar & Euro: Banco Central de Venezuela (Oficial)\n• USDT P2P: referencia de mercado (Yadio / dólar paralelo), no precio directo de un exchange\n• Gráficos & Historial: Base de datos local Room",
+                            text = stringResource(R.string.settings_sources_body),
                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.data.util.AppFormatters
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -50,6 +51,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -64,9 +67,6 @@ import com.example.ui.theme.EditorialIceBlue
 import com.example.ui.theme.EditorialNavyDeep
 import com.example.ui.theme.EuroBlue
 import com.example.ui.theme.EuroBlueDark
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 @Composable
 fun RateCard(
@@ -108,8 +108,7 @@ fun RateCard(
     }
 
     val lastUpdatedStr = remember(rate.lastUpdated) {
-        val timeFormatter = SimpleDateFormat("hh:mm a · dd MMM", Locale.getDefault())
-        timeFormatter.format(Date(rate.lastUpdated))
+        AppFormatters.dateTime(rate.lastUpdated, "hh:mm a · dd MMM")
     }
 
     val interactionSource = remember { MutableInteractionSource() }
@@ -196,7 +195,11 @@ fun RateCard(
                         color = heroPillBgColor
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            modifier = Modifier
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription = AppFormatters.trendDescription(rate.changePercent)
+                                }
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
@@ -214,7 +217,7 @@ fun RateCard(
                                 label = "hero_change_ticker"
                             ) { change ->
                                 Text(
-                                    text = String.format(Locale.US, "%+.2f%%", change),
+                                    text = AppFormatters.percent(change),
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
                                     color = heroPillContentColor
                                 )
@@ -253,7 +256,7 @@ fun RateCard(
                                 label = "hero_price_ticker"
                             ) { price ->
                                 Text(
-                                    text = String.format(Locale.US, "%.2f", price),
+                                    text = AppFormatters.price(price),
                                     style = MaterialTheme.typography.displayLarge.copy(
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 44.sp,
@@ -413,7 +416,7 @@ fun RateCard(
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.ExtraBold,
                                     letterSpacing = 1.sp,
-                                    fontSize = 10.sp
+                                    fontSize = 11.sp
                                 ),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -429,7 +432,11 @@ fun RateCard(
                         )
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription = AppFormatters.trendDescription(rate.changePercent)
+                                }
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
@@ -447,7 +454,7 @@ fun RateCard(
                                 label = "card_change_ticker"
                             ) { change ->
                                 Text(
-                                    text = String.format(Locale.US, "%+.2f%%", change),
+                                    text = AppFormatters.percent(change),
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
                                     color = trendColor
                                 )
@@ -486,7 +493,7 @@ fun RateCard(
                                 label = "card_price_ticker"
                             ) { price ->
                                 Text(
-                                    text = String.format(Locale.US, "%.2f", price),
+                                    text = AppFormatters.price(price),
                                     style = MaterialTheme.typography.headlineLarge.copy(
                                         fontWeight = FontWeight.ExtraBold,
                                         letterSpacing = (-0.5).sp

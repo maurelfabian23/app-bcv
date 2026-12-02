@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.data.util.AppFormatters
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -61,7 +62,6 @@ import com.example.ui.theme.EditorialIceBlue
 import com.example.ui.theme.EuroBlue
 import com.example.ui.viewmodel.RatesViewModel
 import com.example.ui.viewmodel.TimeframeOption
-import java.util.Locale
 
 @Composable
 fun ChartHistoryScreen(
@@ -280,7 +280,7 @@ fun ChartHistoryScreen(
                                     tint = if (metrics.periodDiff >= 0) BullishGreen else BearishRed
                                 )
                                 Text(
-                                    text = String.format(Locale.US, "%+.2f VES (%+.2f%%)", metrics.periodDiff, metrics.periodPct),
+                                    text = "${AppFormatters.signedPrice(metrics.periodDiff)} VES (${AppFormatters.percent(metrics.periodPct)})",
                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.ExtraBold),
                                     color = if (metrics.periodDiff >= 0) BullishGreen else BearishRed
                                 )
@@ -294,7 +294,7 @@ fun ChartHistoryScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = String.format(Locale.US, "%.2f VES", metrics.avgPrice),
+                                text = "${AppFormatters.price(metrics.avgPrice)} VES",
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.ExtraBold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -314,7 +314,7 @@ fun ChartHistoryScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = String.format(Locale.US, "%.2f VES", metrics.maxPrice),
+                                text = "${AppFormatters.price(metrics.maxPrice)} VES",
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.ExtraBold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -327,7 +327,7 @@ fun ChartHistoryScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = String.format(Locale.US, "%.2f VES", metrics.minPrice),
+                                text = "${AppFormatters.price(metrics.minPrice)} VES",
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.ExtraBold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -395,7 +395,7 @@ fun ChartHistoryScreen(
                     }
 
                     Text(
-                        text = String.format(Locale.US, "%.2f VES", point.priceVes),
+                        text = "${AppFormatters.price(point.priceVes)} VES",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                         color = MaterialTheme.colorScheme.onSurface
                     )

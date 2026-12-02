@@ -16,6 +16,7 @@ import com.example.data.preferences.AppPreferences
 import com.example.data.preferences.AppSettings
 import com.example.data.repository.RateRepository
 import com.example.data.repository.RefreshStatus
+import com.example.data.util.AppFormatters
 import com.example.data.util.MoneyMath
 import com.example.data.worker.RateSyncWorker
 import com.example.ui.theme.ThemeMode
@@ -28,9 +29,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.math.RoundingMode
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 enum class TimeframeOption(val label: String, val days: Int) {
     DAYS_7("7D", 7),
@@ -220,7 +218,7 @@ class RatesViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun formatTimestamp(timestamp: Long): String =
-        SimpleDateFormat("dd/MM hh:mm a", Locale.getDefault()).format(Date(timestamp))
+        AppFormatters.dateTime(timestamp, "dd/MM hh:mm a")
 
     fun clearError() {
         _errorMessage.value = null

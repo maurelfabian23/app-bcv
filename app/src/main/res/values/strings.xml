@@ -1,3 +1,27 @@
 <resources>
     <string name="app_name">Monitor BCV</string>
+
+    <!-- Navegación principal -->
+    <string name="nav_rates">Tasas</string>
+    <string name="nav_charts">Gráficos</string>
+    <string name="nav_converter">Convertidor</string>
+    <string name="nav_alerts">Alertas</string>
+
+    <!-- Hoja de configuración -->
+    <string name="settings_title">Configuración &amp; Opciones</string>
+    <string name="settings_close">Cerrar</string>
+    <string name="settings_appearance">Apariencia</string>
+    <string name="settings_theme_system">Automático</string>
+    <string name="settings_theme_dark">Oscuro</string>
+    <string name="settings_theme_light">Claro</string>
+    <string name="settings_dynamic_color_title">Color dinámico (Material You)</string>
+    <string name="settings_dynamic_color_desc">Adapta la paleta de la interfaz al fondo de pantalla de tu dispositivo (Android 12+)</string>
+    <string name="settings_low_data_title">Ahorro de Datos Máximo</string>
+    <string name="settings_low_data_desc">Optimiza llamadas de red y usa el caché local SQLite</string>
+    <string name="settings_sources_title">Fuentes de Información</string>
+    <string name="settings_sources_body">• Dólar &amp; Euro: Banco Central de Venezuela (Oficial)\n• USDT P2P: referencia de mercado (Yadio / dólar paralelo), no precio directo de un exchange\n• Gráficos &amp; Historial: Base de datos local Room</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_refresh">Actualizar</string>
+    <string name="dashboard_settings">Configuración</string>
 </resources>

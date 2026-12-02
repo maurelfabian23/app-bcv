@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.data.util.AppFormatters
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
@@ -57,9 +58,11 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.local.AlertEntity
 import com.example.data.local.RateEntity
 import com.example.ui.components.CreateAlertDialog
@@ -69,7 +72,6 @@ import com.example.ui.theme.EditorialIceBlue
 import com.example.ui.theme.WarningAmber
 import com.example.ui.viewmodel.RatesViewModel
 import kotlinx.coroutines.delay
-import java.util.Locale
 
 @Composable
 fun RatesDashboardScreen(
@@ -216,7 +218,7 @@ fun RatesDashboardScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
-                                contentDescription = "Actualizar",
+                                contentDescription = stringResource(R.string.dashboard_refresh),
                                 modifier = Modifier
                                     .size(20.dp)
                                     .graphicsLayer { rotationZ = rotation.value },
@@ -240,7 +242,7 @@ fun RatesDashboardScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Settings,
-                                contentDescription = "Configuración",
+                                contentDescription = stringResource(R.string.dashboard_settings),
                                 modifier = Modifier.size(20.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -294,7 +296,7 @@ fun RatesDashboardScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "${triggeredAlerts.first().currencyName} alcanzó ${String.format(Locale.US, "%.2f", triggeredAlerts.first().targetPrice)} VES. Toca para revisar.",
+                                text = "${triggeredAlerts.first().currencyName} alcanzó ${AppFormatters.price(triggeredAlerts.first().targetPrice)} VES. Toca para revisar.",
                                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -429,12 +431,12 @@ fun RatesDashboardScreen(
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.ExtraBold,
                                     letterSpacing = 1.sp,
-                                    fontSize = 10.sp
+                                    fontSize = 11.sp
                                 ),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = spreadPercent?.let { String.format(Locale.US, "%+.2f%%", it) } ?: "—",
+                                text = spreadPercent?.let { AppFormatters.percent(it) } ?: "—",
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -477,7 +479,7 @@ fun RatesDashboardScreen(
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.ExtraBold,
                                     letterSpacing = 1.sp,
-                                    fontSize = 10.sp
+                                    fontSize = 11.sp
                                 ),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

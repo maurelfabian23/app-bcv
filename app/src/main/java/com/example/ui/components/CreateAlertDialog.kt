@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.data.util.AppFormatters
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -50,7 +51,6 @@ import com.example.data.local.RateEntity
 import com.example.data.util.MoneyMath
 import com.example.ui.theme.BearishRed
 import com.example.ui.theme.BullishGreen
-import java.util.Locale
 
 @Composable
 fun CreateAlertDialog(
@@ -62,7 +62,7 @@ fun CreateAlertDialog(
     var selectedRate by remember { mutableStateOf(initialRate ?: allRates.firstOrNull()) }
     val currentPrice = selectedRate?.priceVes ?: 40.0
     var targetPriceText by remember(selectedRate) {
-        mutableStateOf(String.format(Locale.US, "%.2f", currentPrice * 1.02))
+        mutableStateOf(AppFormatters.input(currentPrice * 1.02))
     }
     var selectedDirection by rememberSaveable { mutableStateOf(AlertDirection.ABOVE) }
     var noteText by rememberSaveable { mutableStateOf("") }
@@ -127,11 +127,7 @@ fun CreateAlertDialog(
                             selected = isSelected,
                             onClick = {
                                 selectedRate = rate
-                                targetPriceText = String.format(
-                                    Locale.US,
-                                    "%.2f",
-                                    if (selectedDirection == AlertDirection.ABOVE) rate.priceVes * 1.02 else rate.priceVes * 0.98
-                                )
+                                targetPriceText = AppFormatters.input(if (selectedDirection == AlertDirection.ABOVE) rate.priceVes * 1.02 else rate.priceVes * 0.98)
                             },
                             shape = RoundedCornerShape(100.dp),
                             label = { Text(rate.symbol, fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold) },
@@ -162,7 +158,7 @@ fun CreateAlertDialog(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = String.format(Locale.US, "%.2f VES", currentPrice),
+                            text = "${AppFormatters.price(currentPrice)} VES",
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -188,7 +184,7 @@ fun CreateAlertDialog(
                             .weight(1f)
                             .clickable {
                                 selectedDirection = AlertDirection.ABOVE
-                                targetPriceText = String.format(Locale.US, "%.2f", currentPrice * 1.02)
+                                targetPriceText = AppFormatters.input(currentPrice * 1.02)
                             },
                         shape = RoundedCornerShape(14.dp),
                         color = if (isAbove) BullishGreen.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
@@ -223,7 +219,7 @@ fun CreateAlertDialog(
                             .weight(1f)
                             .clickable {
                                 selectedDirection = AlertDirection.BELOW
-                                targetPriceText = String.format(Locale.US, "%.2f", currentPrice * 0.98)
+                                targetPriceText = AppFormatters.input(currentPrice * 0.98)
                             },
                         shape = RoundedCornerShape(14.dp),
                         color = if (isBelow) BearishRed.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
@@ -281,7 +277,7 @@ fun CreateAlertDialog(
                         val target = currentPrice * (1.0 + (pct * multiplier))
                         OutlinedButton(
                             onClick = {
-                                targetPriceText = String.format(Locale.US, "%.2f", target)
+                                targetPriceText = AppFormatters.input(target)
                             },
                             shape = RoundedCornerShape(100.dp),
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 2.dp),

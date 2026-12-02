@@ -1,5 +1,6 @@
 package com.example.data.notifications
 
+import com.example.data.util.AppFormatters
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -16,9 +17,6 @@ import com.example.R
 import com.example.data.local.AlertDirection
 import com.example.data.local.AlertEntity
 import com.example.data.local.RateEntity
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 class NotificationHelper(private val context: Context) {
 
@@ -115,12 +113,10 @@ class NotificationHelper(private val context: Context) {
         val lines = mutableListOf<String>()
 
         if (usdRate != null) {
-            val usdSign = if (usdRate.changePercent >= 0) "+" else ""
-            lines.add("• Dólar BCV: ${String.format(Locale.US, "%.2f", usdRate.priceVes)} VES ($usdSign${String.format(Locale.US, "%.2f", usdRate.changePercent)}%)")
+            lines.add("• Dólar BCV: ${AppFormatters.price(usdRate.priceVes)} VES (${AppFormatters.percent(usdRate.changePercent)})")
         }
         if (eurRate != null) {
-            val eurSign = if (eurRate.changePercent >= 0) "+" else ""
-            lines.add("• Euro BCV: ${String.format(Locale.US, "%.2f", eurRate.priceVes)} VES ($eurSign${String.format(Locale.US, "%.2f", eurRate.changePercent)}%)")
+            lines.add("• Euro BCV: ${AppFormatters.price(eurRate.priceVes)} VES (${AppFormatters.percent(eurRate.changePercent)})")
         }
 
         val content = lines.joinToString("  |  ")
@@ -157,14 +153,11 @@ class NotificationHelper(private val context: Context) {
         if (!hasNotificationPermission()) return
         if (usdtRate == null) return
 
-        val timeFormat = SimpleDateFormat("hh:mm a", Locale.getDefault())
-        val timeStr = timeFormat.format(Date())
+        val timeStr = AppFormatters.dateTime(System.currentTimeMillis(), "hh:mm a")
 
         val title = "🪙 USDT P2P · Referencia ($timeStr)"
         val lines = mutableListOf<String>()
-
-        val sign = if (usdtRate.changePercent >= 0) "+" else ""
-        lines.add("• USDT P2P (ref.): ${String.format(Locale.US, "%.2f", usdtRate.priceVes)} VES ($sign${String.format(Locale.US, "%.2f", usdtRate.changePercent)}%)")
+        lines.add("• USDT P2P (ref.): ${AppFormatters.price(usdtRate.priceVes)} VES (${AppFormatters.percent(usdtRate.changePercent)})")
 
         val content = lines.joinToString("  |  ")
         val bigText = buildString {
@@ -205,12 +198,11 @@ class NotificationHelper(private val context: Context) {
         if (!hasNotificationPermission()) return
 
         val percentChange = if (oldPrice > 0) ((newPrice - oldPrice) / oldPrice) * 100.0 else 0.0
-        val sign = if (isRise) "+" else ""
         val iconEmoji = if (isRise) "📈" else "📉"
         val actionText = if (isRise) "subió a" else "bajó a"
 
-        val title = "$iconEmoji $currencyName $actionText ${String.format(Locale.US, "%.2f", newPrice)} VES"
-        val content = "Precio anterior: ${String.format(Locale.US, "%.2f", oldPrice)} VES ($sign${String.format(Locale.US, "%.2f", percentChange)}%)"
+        val title = "$iconEmoji $currencyName $actionText ${AppFormatters.price(newPrice)} VES"
+        val content = "Precio anterior: ${AppFormatters.price(oldPrice)} VES (${AppFormatters.percent(percentChange)})"
 
         val notification = NotificationCompat.Builder(context, CHANNEL_RATE_CHANGES)
             .setSmallIcon(R.drawable.ic_notification)
@@ -241,7 +233,7 @@ class NotificationHelper(private val context: Context) {
         val isAbove = alert.direction == AlertDirection.ABOVE
         val verb = if (isAbove) "superó" else "cayó por debajo de"
         val title = "🎯 ¡Alerta de Precio! ${alert.currencyName}"
-        val content = "${alert.currencyName} $verb tu objetivo de ${String.format(Locale.US, "%.2f", alert.targetPrice)} VES. Precio actual: ${String.format(Locale.US, "%.2f", currentPrice)} VES."
+        val content = "${alert.currencyName} $verb tu objetivo de ${AppFormatters.price(alert.targetPrice)} VES. Precio actual: ${AppFormatters.price(currentPrice)} VES."
 
         val notification = NotificationCompat.Builder(context, CHANNEL_TARGET_ALERTS)
             .setSmallIcon(R.drawable.ic_notification)

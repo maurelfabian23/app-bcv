@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import com.example.data.util.AppFormatters
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -47,13 +48,14 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.HistoricalRateEntity
 import com.example.ui.theme.BearishRed
 import com.example.ui.theme.BullishGreen
-import java.util.Locale
 import kotlin.math.abs
 
 @Composable
@@ -134,7 +136,7 @@ fun InteractiveRateChart(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = String.format(Locale.US, "%.2f %s", activePrice, currencySymbol),
+                        text = "${AppFormatters.price(activePrice)} ${currencySymbol}",
                         style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -144,7 +146,11 @@ fun InteractiveRateChart(
                         modifier = Modifier.padding(bottom = 4.dp)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            modifier = Modifier
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription = AppFormatters.trendDescription(pctFromStart) + " en el período"
+                                }
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
@@ -155,7 +161,7 @@ fun InteractiveRateChart(
                             )
                             Spacer(modifier = Modifier.width(2.dp))
                             Text(
-                                text = String.format(Locale.US, "%+.2f%%", pctFromStart),
+                                text = AppFormatters.percent(pctFromStart),
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
                                 color = if (diffFromStart >= 0) BullishGreen else BearishRed
                             )
@@ -167,12 +173,12 @@ fun InteractiveRateChart(
             // High / Low stats badge
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = String.format(Locale.US, "Máx: %.2f", maxPrice),
+                    text = "Máx: ${AppFormatters.price(maxPrice)}",
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = String.format(Locale.US, "Mín: %.2f", minPrice),
+                    text = "Mín: ${AppFormatters.price(minPrice)}",
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

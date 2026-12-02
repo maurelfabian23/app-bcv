@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.data.util.AppFormatters
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -93,9 +94,6 @@ import com.example.ui.theme.BearishRed
 import com.example.ui.theme.BullishGreen
 import com.example.ui.theme.WarningAmber
 import com.example.ui.viewmodel.RatesViewModel
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -156,8 +154,7 @@ fun AlertsScreen(
     val activeAlerts = remember(alerts) { alerts.filter { !it.isTriggered && it.isActive } }
     val inactiveAlerts = remember(alerts) { alerts.filter { !it.isTriggered && !it.isActive } }
 
-    val dateFormatter = remember { SimpleDateFormat("dd/MM/yyyy · hh:mm a", Locale.getDefault()) }
-    val ratesMap = remember(rates) { rates.associateBy { it.currencyId } }
+        val ratesMap = remember(rates) { rates.associateBy { it.currencyId } }
 
     Box(modifier = modifier.fillMaxSize()) {
         LazyColumn(
@@ -663,14 +660,14 @@ fun AlertsScreen(
                             }
 
                             Text(
-                                text = "Condición: ${if (isAbove) "Subió a más de" else "Bajó a menos de"} ${String.format(Locale.US, "%.2f", alert.targetPrice)} VES",
+                                text = "Condición: ${if (isAbove) "Subió a más de" else "Bajó a menos de"} ${AppFormatters.price(alert.targetPrice)} VES",
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
 
                             if (alert.triggeredPrice != null) {
                                 Text(
-                                    text = "Precio registrado: ${String.format(Locale.US, "%.2f", alert.triggeredPrice)} VES",
+                                    text = "Precio registrado: ${AppFormatters.price(alert.triggeredPrice)} VES",
                                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -678,7 +675,7 @@ fun AlertsScreen(
 
                             if (alert.triggeredAt != null) {
                                 Text(
-                                    text = "Fecha: ${dateFormatter.format(Date(alert.triggeredAt))}",
+                                    text = "Fecha: ${AppFormatters.dateTime(alert.triggeredAt, "dd/MM/yyyy · hh:mm a")}",
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -818,7 +815,7 @@ fun AlertsScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Text(
-                                        text = "${String.format(Locale.US, "%.2f", alert.targetPrice)} VES",
+                                        text = "${AppFormatters.price(alert.targetPrice)} VES",
                                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
@@ -886,7 +883,7 @@ fun AlertsScreen(
                         ) {
                             Column {
                                 Text(
-                                    text = "${alert.currencyName} (${if (isAbove) ">" else "<"} ${String.format(Locale.US, "%.2f", alert.targetPrice)} VES)",
+                                    text = "${alert.currencyName} (${if (isAbove) ">" else "<"} ${AppFormatters.price(alert.targetPrice)} VES)",
                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -1045,7 +1042,7 @@ private fun CurrencyNotificationCard(
                         )
                         if (currentRate != null) {
                             Text(
-                                text = "Actual: ${String.format(Locale.US, "%.2f", currentRate.priceVes)} VES",
+                                text = "Actual: ${AppFormatters.price(currentRate.priceVes)} VES",
                                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

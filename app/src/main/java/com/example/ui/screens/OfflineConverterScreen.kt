@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.data.util.AppFormatters
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -88,9 +89,6 @@ import com.example.ui.theme.WarningAmberDark
 import com.example.ui.viewmodel.ConverterState
 import com.example.ui.viewmodel.RatesViewModel
 import java.math.BigDecimal
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 data class CurrencyOption(
     val id: String,
@@ -369,8 +367,7 @@ private fun RatesFreshnessChip(lastUpdatedTimestamp: Long, isLight: Boolean) {
     }
     val text = remember(lastUpdatedTimestamp) {
         if (hasData) {
-            val formatter = SimpleDateFormat("dd/MM · hh:mm a", Locale.getDefault())
-            "Tasas del ${formatter.format(Date(lastUpdatedTimestamp))} · sin conexión OK"
+            "Tasas del ${AppFormatters.dateTime(lastUpdatedTimestamp, "dd/MM · hh:mm a")} · sin conexión OK"
         } else {
             "Sin tasas guardadas · sincroniza primero"
         }
@@ -556,7 +553,7 @@ private fun ResultPanel(
         }
     }
 
-    val displayText = remember(amount) { String.format(Locale.US, "%,.2f", amount) }
+    val displayText = remember(amount) { AppFormatters.price(amount) }
     val hasRate = exchangeRate > 0.0
     // Los importes largos reducen la tipografía para no partirse en dos líneas.
     val amountSize = when {
@@ -584,7 +581,7 @@ private fun ResultPanel(
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 1.2.sp,
-                        fontSize = 9.sp
+                        fontSize = 11.sp
                     ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f)
@@ -592,7 +589,7 @@ private fun ResultPanel(
                 IconButton(
                     onClick = {
                         // Se copia el número plano (sin separador de miles) para pegarlo en otras apps.
-                        clipboard.setText(AnnotatedString(String.format(Locale.US, "%.2f", amount)))
+                        clipboard.setText(AnnotatedString(AppFormatters.plain(amount)))
                         copied = true
                     },
                     enabled = hasRate,
@@ -648,7 +645,7 @@ private fun ResultPanel(
             }
             Text(
                 text = if (hasRate) {
-                    "1 $sourceSymbol = ${String.format(Locale.US, "%.4f", exchangeRate)} $targetSymbol"
+                    "1 $sourceSymbol = ${AppFormatters.decimal(exchangeRate, 4)} $targetSymbol"
                 } else {
                     "Sin tasa disponible para este par"
                 },
@@ -712,14 +709,14 @@ private fun ComparisonRow(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "@ ${String.format(Locale.US, "%.2f", rate.priceVes)} Bs / ${rate.symbol}",
+                    text = "@ ${AppFormatters.price(rate.priceVes)} Bs / ${rate.symbol}",
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = String.format(Locale.US, "%,.2f %s", equivalent, rate.symbol),
+                    text = "${AppFormatters.price(equivalent)} ${rate.symbol}",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -729,7 +726,7 @@ private fun ComparisonRow(
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 1.sp,
-                            fontSize = 9.sp
+                            fontSize = 11.sp
                         ),
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -769,7 +766,7 @@ private fun VesTotalCard(baseVesAmount: Double) {
                 )
             }
             Text(
-                text = String.format(Locale.US, "%,.2f Bs", baseVesAmount),
+                text = "${AppFormatters.price(baseVesAmount)} Bs",
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
                 color = MaterialTheme.colorScheme.onPrimaryContainer
             )
