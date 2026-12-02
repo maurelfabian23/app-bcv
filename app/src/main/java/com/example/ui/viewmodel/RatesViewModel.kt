@@ -13,21 +13,19 @@ import com.example.data.notifications.NotificationPreferences
 import com.example.data.notifications.RateAlarmScheduler
 import com.example.data.notifications.RateNotificationSetting
 import com.example.data.preferences.AppPreferences
+import com.example.data.preferences.AppSettings
 import com.example.data.repository.RateRepository
 import com.example.data.repository.RefreshStatus
 import com.example.data.util.MoneyMath
 import com.example.data.worker.RateSyncWorker
 import com.example.ui.theme.ThemeMode
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.SimpleDateFormat
@@ -91,9 +89,6 @@ class RatesViewModel(application: Application) : AndroidViewModel(application) {
         notificationPreferences = notificationPreferences
     )
 
-    // Lectura inicial síncrona (DataStore, unos ms) para no mostrar un parpadeo de tema al arrancar.
-    private val initialSettings = runBlocking(Dispatchers.IO) { appPreferences.getSettings() }
-
     val ratesState: StateFlow<List<RateEntity>> = repository.ratesFlow
         .stateIn(
             scope = viewModelScope,
@@ -137,23 +132,33 @@ class RatesViewModel(application: Application) : AndroidViewModel(application) {
     private val _converterState = MutableStateFlow(ConverterState())
     val converterState: StateFlow<ConverterState> = _converterState.asStateFlow()
 
-    // Preferences (persistidas con DataStore)
-    val themeMode: StateFlow<ThemeMode> = appPreferences.settingsFlow
-        .map { it.themeMode }
-        .distinctUntilChanged()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, initialSettings.themeMode)
+    // Preferences (persistidas con DataStore). Se publican juntas desde una única lectura para que
+    // `settingsLoaded` nunca se adelante a los valores.
+    private val _themeMode = MutableStateFlow(AppSettings().themeMode)
+    val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
 
-    val dynamicColor: StateFlow<Boolean> = appPreferences.settingsFlow
-        .map { it.dynamicColor }
-        .distinctUntilChanged()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, initialSettings.dynamicColor)
+    private val _dynamicColor = MutableStateFlow(AppSettings().dynamicColor)
+    val dynamicColor: StateFlow<Boolean> = _dynamicColor.asStateFlow()
 
-    val lowDataMode: StateFlow<Boolean> = appPreferences.settingsFlow
-        .map { it.lowDataMode }
-        .distinctUntilChanged()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, initialSettings.lowDataMode)
+    private val _lowDataMode = MutableStateFlow(AppSettings().lowDataMode)
+    val lowDataMode: StateFlow<Boolean> = _lowDataMode.asStateFlow()
+
+    /**
+     * `true` cuando ya se leyeron las preferencias guardadas. La actividad mantiene el splash hasta entonces
+     * para no mostrar un parpadeo de tema, sin bloquear el hilo principal.
+     */
+    private val _settingsLoaded = MutableStateFlow(false)
+    val settingsLoaded: StateFlow<Boolean> = _settingsLoaded.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            appPreferences.settingsFlow.collect { settings ->
+                _themeMode.value = settings.themeMode
+                _dynamicColor.value = settings.dynamicColor
+                _lowDataMode.value = settings.lowDataMode
+                _settingsLoaded.value = true
+            }
+        }
         // Mantiene el conversor y la fecha de última actualización alineados con lo guardado en Room.
         viewModelScope.launch {
             repository.ratesFlow.collect { rates ->
@@ -163,6 +168,8 @@ class RatesViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         viewModelScope.launch {
+            // Espera a las preferencias reales: el modo ahorro decide cuánto historial se descarga.
+            settingsLoaded.first { it }
             repository.initializeData(lowDataMode = lowDataMode.value)
             loadHistoryForCurrentChart()
             refreshRates(silent = true)
@@ -333,28 +340,31 @@ class RatesViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // Rate Notification Settings actions
+    private fun updateNotificationSetting(
+        currencyId: String,
+        transform: (RateNotificationSetting) -> RateNotificationSetting
+    ) {
+        viewModelScope.launch {
+            val setting = notificationPreferences.getSettingsSuspend().find { it.currencyId == currencyId }
+                ?: return@launch
+            notificationPreferences.updateSetting(transform(setting))
+        }
+    }
+
     fun toggleCurrencyNotification(currencyId: String) {
-        val currentSettings = notificationPreferences.loadSettings()
-        val setting = currentSettings.find { it.currencyId == currencyId } ?: return
-        notificationPreferences.updateSetting(setting.copy(isEnabled = !setting.isEnabled))
+        updateNotificationSetting(currencyId) { it.copy(isEnabled = !it.isEnabled) }
     }
 
     fun toggleNotifyOnRise(currencyId: String) {
-        val currentSettings = notificationPreferences.loadSettings()
-        val setting = currentSettings.find { it.currencyId == currencyId } ?: return
-        notificationPreferences.updateSetting(setting.copy(notifyOnRise = !setting.notifyOnRise))
+        updateNotificationSetting(currencyId) { it.copy(notifyOnRise = !it.notifyOnRise) }
     }
 
     fun toggleNotifyOnFall(currencyId: String) {
-        val currentSettings = notificationPreferences.loadSettings()
-        val setting = currentSettings.find { it.currencyId == currencyId } ?: return
-        notificationPreferences.updateSetting(setting.copy(notifyOnFall = !setting.notifyOnFall))
+        updateNotificationSetting(currencyId) { it.copy(notifyOnFall = !it.notifyOnFall) }
     }
 
     fun setNotificationThreshold(currencyId: String, threshold: Double) {
-        val currentSettings = notificationPreferences.loadSettings()
-        val setting = currentSettings.find { it.currencyId == currencyId } ?: return
-        notificationPreferences.updateSetting(setting.copy(minPercentThreshold = threshold))
+        updateNotificationSetting(currencyId) { it.copy(minPercentThreshold = threshold) }
     }
 
     fun sendTestNotification(currencyName: String) {

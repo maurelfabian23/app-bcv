@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,8 +64,8 @@ fun CreateAlertDialog(
     var targetPriceText by remember(selectedRate) {
         mutableStateOf(String.format(Locale.US, "%.2f", currentPrice * 1.02))
     }
-    var selectedDirection by remember { mutableStateOf(AlertDirection.ABOVE) }
-    var noteText by remember { mutableStateOf("") }
+    var selectedDirection by rememberSaveable { mutableStateOf(AlertDirection.ABOVE) }
+    var noteText by rememberSaveable { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(

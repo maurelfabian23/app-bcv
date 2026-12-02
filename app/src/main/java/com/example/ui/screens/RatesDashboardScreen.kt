@@ -43,9 +43,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,13 +86,18 @@ fun RatesDashboardScreen(
     onOpenSettings: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    var showCreateAlertDialog by remember { mutableStateOf(false) }
-    var selectedRateForAlert by remember { mutableStateOf<RateEntity?>(null) }
+    // Estado del diálogo guardable: sobrevive a rotaciones y a la recreación del proceso.
+    var showCreateAlertDialog by rememberSaveable { mutableStateOf(false) }
+    var selectedRateIdForAlert by rememberSaveable { mutableStateOf<String?>(null) }
+    val selectedRateForAlert = remember(rates, selectedRateIdForAlert) {
+        rates.firstOrNull { it.currencyId == selectedRateIdForAlert }
+    }
 
     val triggeredAlerts = remember(alerts) { alerts.filter { it.isTriggered } }
 
     // El giro del botón de refrescar solo existe mientras se está sincronizando: sin animaciones infinitas en reposo.
-    val rotation = if (isRefreshing) {
+    // Se pasa como State y se lee dentro de graphicsLayer: el giro no recompone la pantalla en cada frame.
+    val rotation: State<Float> = if (isRefreshing) {
         val infiniteTransition = rememberInfiniteTransition(label = "refresh_spin")
         infiniteTransition.animateFloat(
             initialValue = 0f,
@@ -98,9 +106,9 @@ fun RatesDashboardScreen(
                 animation = tween(1000, easing = LinearEasing)
             ),
             label = "rotation"
-        ).value
+        )
     } else {
-        0f
+        remember { mutableFloatStateOf(0f) }
     }
 
     // Reloj que se renueva cada 30 s para mantener al día el texto "Actualizado hace X".
@@ -211,7 +219,7 @@ fun RatesDashboardScreen(
                                 contentDescription = "Actualizar",
                                 modifier = Modifier
                                     .size(20.dp)
-                                    .graphicsLayer { rotationZ = rotation },
+                                    .graphicsLayer { rotationZ = rotation.value },
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -372,7 +380,7 @@ fun RatesDashboardScreen(
                     onOpenConverter = { onNavigateToConverter(primaryRate.currencyId) },
                     onOpenChart = { onNavigateToChart(primaryRate.currencyId) },
                     onSetAlert = {
-                        selectedRateForAlert = primaryRate
+                        selectedRateIdForAlert = primaryRate.currencyId
                         showCreateAlertDialog = true
                     },
                     modifier = Modifier.animateItem(),
@@ -522,7 +530,7 @@ fun RatesDashboardScreen(
                     onOpenConverter = { onNavigateToConverter(rate.currencyId) },
                     onOpenChart = { onNavigateToChart(rate.currencyId) },
                     onSetAlert = {
-                        selectedRateForAlert = rate
+                        selectedRateIdForAlert = rate.currencyId
                         showCreateAlertDialog = true
                     },
                     modifier = Modifier.animateItem(),

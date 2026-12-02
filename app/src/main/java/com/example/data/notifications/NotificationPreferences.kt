@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import java.io.IOException
 
@@ -153,12 +152,6 @@ class NotificationPreferences(context: Context) {
             }
         } catch (_: Exception) {
             defaultSettings
-        }
-    }
-
-    fun loadSettings(): List<RateNotificationSetting> {
-        return runBlocking(Dispatchers.IO) {
-            getSettingsSuspend()
         }
     }
 

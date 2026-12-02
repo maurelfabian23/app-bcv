@@ -7,7 +7,9 @@ import android.os.Bundle
 import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -78,6 +80,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -88,7 +92,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ui.screens.AlertsScreen
 import com.example.ui.screens.ChartHistoryScreen
 import com.example.ui.screens.OfflineConverterScreen
@@ -110,9 +113,14 @@ enum class AppDestination(
 }
 
 class MainActivity : ComponentActivity() {
+    private val viewModel: RatesViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+
+        // El splash espera a las preferencias guardadas (tema) sin bloquear el hilo principal.
+        splashScreen.setKeepOnScreenCondition { !viewModel.settingsLoaded.value }
 
         // Custom smooth exit animation for the splash screen icon
         splashScreen.setOnExitAnimationListener { splashScreenViewProvider ->
@@ -136,7 +144,6 @@ class MainActivity : ComponentActivity() {
 
         enableEdgeToEdge()
         setContent {
-            val viewModel: RatesViewModel = viewModel()
             val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
             val dynamicColor by viewModel.dynamicColor.collectAsStateWithLifecycle()
 
@@ -153,8 +160,16 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainAppContent(viewModel: RatesViewModel) {
-    var currentDestination by remember { mutableStateOf(AppDestination.RATES) }
-    var showSettingsSheet by remember { mutableStateOf(false) }
+    // Estado guardable: la pestaña y la hoja de ajustes sobreviven a rotaciones y a la recreación del proceso.
+    var currentDestination by rememberSaveable { mutableStateOf(AppDestination.RATES) }
+    var showSettingsSheet by rememberSaveable { mutableStateOf(false) }
+    // Conserva el estado (scroll, campos) de cada pestaña al cambiar entre ellas.
+    val saveableStateHolder = rememberSaveableStateHolder()
+
+    // Atrás desde cualquier pestaña vuelve primero a "Tasas"; solo desde "Tasas" se sale de la app.
+    BackHandler(enabled = currentDestination != AppDestination.RATES) {
+        currentDestination = AppDestination.RATES
+    }
 
     val rates by viewModel.ratesState.collectAsStateWithLifecycle()
     val alerts by viewModel.alertsState.collectAsStateWithLifecycle()
@@ -245,46 +260,48 @@ fun MainAppContent(viewModel: RatesViewModel) {
                 },
                 label = "screen_transition"
             ) { destination ->
-                when (destination) {
-                    AppDestination.RATES -> RatesDashboardScreen(
-                        rates = rates,
-                        alerts = alerts,
-                        isRefreshing = isRefreshing,
-                        errorMessage = errorMessage,
-                        lowDataMode = lowDataMode,
-                        lastUpdatedTimestamp = lastRefreshTimestamp,
-                        viewModel = viewModel,
-                        onNavigateToChart = { currencyId ->
-                            viewModel.selectChartCurrency(currencyId)
-                            currentDestination = AppDestination.CHART
-                        },
-                        onNavigateToConverter = { currencyId ->
-                            viewModel.setConverterSourceCurrency(currencyId)
-                            currentDestination = AppDestination.CONVERTER
-                        },
-                        onNavigateToAlerts = {
-                            currentDestination = AppDestination.ALERTS
-                        },
-                        onOpenSettings = { showSettingsSheet = true }
-                    )
-                    AppDestination.CHART -> ChartHistoryScreen(
-                        rates = rates,
-                        selectedCurrencyId = selectedCurrencyId,
-                        selectedTimeframe = selectedTimeframe,
-                        historyData = historyData,
-                        viewModel = viewModel
-                    )
-                    AppDestination.CONVERTER -> OfflineConverterScreen(
-                        converterState = converterState,
-                        rates = rates,
-                        viewModel = viewModel
-                    )
-                    AppDestination.ALERTS -> AlertsScreen(
-                        alerts = alerts,
-                        rates = rates,
-                        viewModel = viewModel,
-                        onOpenSettings = { showSettingsSheet = true }
-                    )
+                saveableStateHolder.SaveableStateProvider(destination.name) {
+                    when (destination) {
+                        AppDestination.RATES -> RatesDashboardScreen(
+                            rates = rates,
+                            alerts = alerts,
+                            isRefreshing = isRefreshing,
+                            errorMessage = errorMessage,
+                            lowDataMode = lowDataMode,
+                            lastUpdatedTimestamp = lastRefreshTimestamp,
+                            viewModel = viewModel,
+                            onNavigateToChart = { currencyId ->
+                                viewModel.selectChartCurrency(currencyId)
+                                currentDestination = AppDestination.CHART
+                            },
+                            onNavigateToConverter = { currencyId ->
+                                viewModel.setConverterSourceCurrency(currencyId)
+                                currentDestination = AppDestination.CONVERTER
+                            },
+                            onNavigateToAlerts = {
+                                currentDestination = AppDestination.ALERTS
+                            },
+                            onOpenSettings = { showSettingsSheet = true }
+                        )
+                        AppDestination.CHART -> ChartHistoryScreen(
+                            rates = rates,
+                            selectedCurrencyId = selectedCurrencyId,
+                            selectedTimeframe = selectedTimeframe,
+                            historyData = historyData,
+                            viewModel = viewModel
+                        )
+                        AppDestination.CONVERTER -> OfflineConverterScreen(
+                            converterState = converterState,
+                            rates = rates,
+                            viewModel = viewModel
+                        )
+                        AppDestination.ALERTS -> AlertsScreen(
+                            alerts = alerts,
+                            rates = rates,
+                            viewModel = viewModel,
+                            onOpenSettings = { showSettingsSheet = true }
+                        )
+                    }
                 }
             }
         }
