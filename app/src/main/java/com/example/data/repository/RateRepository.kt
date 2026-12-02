@@ -55,7 +55,9 @@ class RateRepository(
     private val alertDao: AlertDao,
     private val apiService: RateApiService = RateApiService.create(),
     private val notificationHelper: NotificationHelper? = null,
-    private val notificationPreferences: NotificationPreferences? = null
+    private val notificationPreferences: NotificationPreferences? = null,
+    /** Se invoca tras guardar tasas nuevas en Room (p. ej. para refrescar el widget de inicio). */
+    private val onRatesSaved: suspend () -> Unit = {}
 ) {
     val ratesFlow: Flow<List<RateEntity>> = rateDao.getAllRatesFlow()
     val alertsFlow: Flow<List<AlertEntity>> = alertDao.getAllAlertsFlow()
@@ -179,6 +181,7 @@ class RateRepository(
                 )
             }
             rateDao.saveRatesWithTodayHistory(updated, todayPoints, todayStart, DayBounds.endOfDay(now))
+            runCatching { onRatesSaved() }
 
             if (rateDao.getHistoryCount("USD_BCV") < MIN_HISTORY_POINTS) {
                 syncHistoricalRates()

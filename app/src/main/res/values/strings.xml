@@ -59,4 +59,10 @@
     <string name="onboarding_granted">Listo</string>
     <string name="onboarding_skip">Omitir</string>
     <string name="onboarding_continue">Continuar</string>
+
+    <!-- Widget -->
+    <string name="widget_name">Tasas BCV</string>
+    <string name="widget_description">Dólar y euro oficiales y USDT P2P de un vistazo, sin usar datos.</string>
+    <string name="widget_empty">Abre la app una vez con conexión para ver las tasas aquí.</string>
+    <string name="widget_updated">Actualizado %1$s</string>
 </resources>

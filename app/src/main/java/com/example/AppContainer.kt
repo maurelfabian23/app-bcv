@@ -7,6 +7,7 @@ import com.example.data.notifications.NotificationPreferences
 import com.example.data.preferences.AppPreferences
 import com.example.data.remote.RateApiService
 import com.example.data.repository.RateRepository
+import com.example.ui.widget.RatesWidget
 
 /**
  * Contenedor de dependencias de la app: una única instancia por proceso de la base de datos, el cliente HTTP,
@@ -35,7 +36,9 @@ class AppContainer(context: Context) {
             alertDao = database.alertDao(),
             apiService = apiService,
             notificationHelper = notificationHelper,
-            notificationPreferences = notificationPreferences
+            notificationPreferences = notificationPreferences,
+            // El widget solo lee de Room: se actualiza cuando hay datos nuevos guardados
+            onRatesSaved = { RatesWidget.refresh(appContext) }
         )
     }
 }

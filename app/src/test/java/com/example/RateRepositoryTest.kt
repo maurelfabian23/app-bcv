@@ -111,6 +111,22 @@ class RateRepositoryTest {
     }
 
     @Test
+    fun widgetCallbackRunsOnlyWhenNewRatesAreSaved() = runBlocking {
+        var saved = 0
+        val withCallback = RateRepository(database.rateDao(), database.alertDao(), api, onRatesSaved = { saved++ })
+
+        api.failAll()
+        withCallback.refreshRates()
+        assertEquals("sin red no hay datos nuevos que mostrar", 0, saved)
+
+        api.usd = DolarApiResponse(promedio = 100.0)
+        api.eur = DolarApiResponse(promedio = 110.0)
+        api.yadio = YadioRateResponse(rate = 160.0)
+        withCallback.refreshRates()
+        assertEquals(1, saved)
+    }
+
+    @Test
     fun firstRefreshHasNoInventedChange() = runBlocking {
         val usd = repository.refreshRates().rates.first { it.currencyId == "USD_BCV" }
 
