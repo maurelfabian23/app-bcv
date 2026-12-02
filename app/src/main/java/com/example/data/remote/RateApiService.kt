@@ -1,5 +1,6 @@
 package com.example.data.remote
 
+import com.example.BuildConfig
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -34,15 +35,17 @@ interface RateApiService {
         private const val BASE_URL = "https://ve.dolarapi.com/"
 
         fun create(): RateApiService {
-            val logging = HttpLoggingInterceptor().apply {
-                level = HttpLoggingInterceptor.Level.BASIC
-            }
-
-            val client = OkHttpClient.Builder()
+            val clientBuilder = OkHttpClient.Builder()
                 .connectTimeout(8, TimeUnit.SECONDS)
                 .readTimeout(8, TimeUnit.SECONDS)
-                .addInterceptor(logging)
-                .build()
+
+            // El registro de peticiones solo existe en compilaciones de depuración.
+            if (BuildConfig.DEBUG) {
+                clientBuilder.addInterceptor(
+                    HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC }
+                )
+            }
+            val client = clientBuilder.build()
 
             return Retrofit.Builder()
                 .baseUrl(BASE_URL)

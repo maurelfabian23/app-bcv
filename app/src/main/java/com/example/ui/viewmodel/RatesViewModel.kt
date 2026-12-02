@@ -18,7 +18,6 @@ import com.example.data.repository.RateRepository
 import com.example.data.repository.RefreshStatus
 import com.example.data.util.AppFormatters
 import com.example.data.util.MoneyMath
-import com.example.data.worker.RateSyncWorker
 import com.example.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -371,18 +370,6 @@ class RatesViewModel(application: Application) : AndroidViewModel(application) {
 
     fun hasNotificationPermission(): Boolean {
         return notificationHelper.hasNotificationPermission()
-    }
-
-    fun scheduleBackgroundSync(intervalMinutes: Long = 30) {
-        RateSyncWorker.schedulePeriodicSync(getApplication(), intervalMinutes)
-    }
-
-    fun cancelBackgroundSync() {
-        RateSyncWorker.cancelPeriodicSync(getApplication())
-    }
-
-    fun syncNowInBackground() {
-        RateSyncWorker.syncImmediately(getApplication())
     }
 
     /** Prueba del reporte BCV con las tasas reales guardadas (nunca con precios de ejemplo). */

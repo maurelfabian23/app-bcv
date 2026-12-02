@@ -15,17 +15,8 @@ abstract class RateDao {
     @Query("SELECT * FROM rates")
     abstract suspend fun getAllRatesList(): List<RateEntity>
 
-    @Query("SELECT * FROM rates WHERE currencyId = :currencyId LIMIT 1")
-    abstract suspend fun getRateById(currencyId: String): RateEntity?
-
-    @Query("SELECT * FROM rates WHERE currencyId = :currencyId LIMIT 1")
-    abstract fun getRateByIdFlow(currencyId: String): Flow<RateEntity?>
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun insertOrUpdateRates(rates: List<RateEntity>)
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    abstract suspend fun insertOrUpdateRate(rate: RateEntity)
 
     // Historical queries
     @Query("SELECT * FROM historical_rates WHERE currencyId = :currencyId AND timestamp >= :sinceTimestamp ORDER BY timestamp ASC")
