@@ -7,6 +7,8 @@ import android.os.PowerManager
 import android.util.Log
 import com.example.data.preferences.AppPreferences
 import com.example.data.repository.RateRepository
+import com.example.data.repository.RefreshStatus
+import com.example.data.worker.RateSyncWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -50,48 +52,29 @@ class RateAlarmReceiver : BroadcastReceiver() {
 
                 // 2. Conectar con base de datos y preferencias
                 val notificationHelper = NotificationHelper(context)
-                val notificationPreferences = NotificationPreferences(context)
+                val notificationPreferences = NotificationPreferences.getInstance(context)
                 val repository = RateRepository.create(context, notificationHelper, notificationPreferences)
                 val lowDataMode = AppPreferences(context).isLowDataMode()
 
-                // 3. Sincronizar cotizaciones desde las APIs oficiales
+                // 3. Sincronizar cotizaciones desde las APIs oficiales. Las suscripciones de subida/bajada
+                // las atiende el worker periódico: aquí solo se entrega el reporte programado.
                 val refreshResult = repository.refreshRates(
                     fromBackgroundSchedule = true,
-                    lowDataMode = lowDataMode
+                    lowDataMode = lowDataMode,
+                    notifyRateChanges = false
                 )
-                // Solo se notifican precios frescos: sin conexión no se envía un valor desactualizado
-                // presentado como si fuera actual.
-                val updatedRates = refreshResult.updatedRates
 
-                // 4. Emitir la notificación programada correspondiente
-                if (notificationHelper.hasNotificationPermission()) {
-                    val settings = notificationPreferences.getSettingsSuspend().associateBy { it.currencyId }
-                    val ratesMap = updatedRates.associateBy { it.currencyId }
-
-                    when (action) {
-                        RateAlarmScheduler.ACTION_TRIGGER_BCV_ALARM -> {
-                            val usd = ratesMap["USD_BCV"]
-                            val eur = ratesMap["EUR_BCV"]
-                            val usdEnabled = settings["USD_BCV"]?.isEnabled ?: true
-                            val eurEnabled = settings["EUR_BCV"]?.isEnabled ?: true
-
-                            if (usdEnabled || eurEnabled) {
-                                notificationHelper.sendBcvMorningNotification(
-                                    usdRate = if (usdEnabled) usd else null,
-                                    eurRate = if (eurEnabled) eur else null
-                                )
-                            }
-                        }
-
-                        RateAlarmScheduler.ACTION_TRIGGER_USDT_ALARM -> {
-                            val usdt = ratesMap["USDT_P2P"]
-                            val usdtEnabled = settings["USDT_P2P"]?.isEnabled ?: true
-
-                            if (usdtEnabled) {
-                                notificationHelper.sendUsdtScheduledNotification(usdtRate = usdt)
-                            }
-                        }
-                    }
+                if (refreshResult.status == RefreshStatus.OFFLINE) {
+                    // Sin conexión: el reporte se entrega en cuanto vuelva la red (mientras siga vigente).
+                    RateSyncWorker.scheduleReportRetry(context, action)
+                } else {
+                    // 4. Emitir la notificación programada correspondiente (solo con precios frescos)
+                    ScheduledReports.deliver(
+                        action = action,
+                        freshRates = refreshResult.updatedRates,
+                        notificationHelper = notificationHelper,
+                        notificationPreferences = notificationPreferences
+                    )
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Error procesando alarma en segundo plano: ${e.message}", e)

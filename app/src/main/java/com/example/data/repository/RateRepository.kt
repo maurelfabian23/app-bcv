@@ -138,11 +138,14 @@ class RateRepository(
      * si la primera falla) y omite la sincronización si los datos tienen menos de 10 minutos,
      * salvo que [force] sea `true`.
      * @param force ignora el intervalo mínimo del modo ahorro (p. ej. pull-to-refresh manual).
+     * @param notifyRateChanges avisa de subidas/bajadas según las suscripciones del usuario. Por defecto solo
+     * en segundo plano; los reportes programados por alarma lo desactivan para no duplicar avisos.
      */
     suspend fun refreshRates(
         fromBackgroundSchedule: Boolean = false,
         lowDataMode: Boolean = false,
-        force: Boolean = false
+        force: Boolean = false,
+        notifyRateChanges: Boolean = fromBackgroundSchedule
     ): RefreshResult = withContext(Dispatchers.IO) {
         val cached = rateDao.getAllRatesList()
         try {
@@ -189,7 +192,7 @@ class RateRepository(
             }
 
             // Suscripciones de subida/bajada: solo en segundo plano; en primer plano solo se fija la base.
-            if (fromBackgroundSchedule) {
+            if (notifyRateChanges) {
                 checkRateChangeSubscriptions(updated)
             } else {
                 initializeLastNotifiedPricesSilently(updated)

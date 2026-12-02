@@ -82,7 +82,7 @@ object ConverterCalculator {
 
 class RatesViewModel(application: Application) : AndroidViewModel(application) {
     val notificationHelper = NotificationHelper(application)
-    val notificationPreferences = NotificationPreferences(application)
+    val notificationPreferences = NotificationPreferences.getInstance(application)
     private val appPreferences = AppPreferences(application)
 
     private val repository = RateRepository.create(
@@ -166,8 +166,7 @@ class RatesViewModel(application: Application) : AndroidViewModel(application) {
             repository.initializeData(lowDataMode = lowDataMode.value)
             loadHistoryForCurrentChart()
             refreshRates(silent = true)
-            RateSyncWorker.schedulePeriodicSync(getApplication(), intervalMinutes = 30)
-            RateAlarmScheduler.scheduleAllAlarms(getApplication())
+            // La sincronización periódica y las alarmas se programan solo en BcvApplication.
         }
     }
 
@@ -395,6 +394,15 @@ class RatesViewModel(application: Application) : AndroidViewModel(application) {
 
     fun requestIgnoreBatteryOptimizations() {
         BatteryOptimizationHelper.requestIgnoreBatteryOptimizations(getApplication())
+    }
+
+    /** `false` si el sistema no deja programar alarmas exactas (Android 12+): los avisos pueden retrasarse. */
+    fun canScheduleExactAlarms(): Boolean {
+        return RateAlarmScheduler.canScheduleExactAlarms(getApplication())
+    }
+
+    fun requestExactAlarmPermission() {
+        RateAlarmScheduler.requestExactAlarmPermission(getApplication())
     }
 
     fun rescheduleAllAlarms() {

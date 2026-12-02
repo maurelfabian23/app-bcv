@@ -81,6 +81,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.example.data.local.AlertDirection
 import com.example.data.local.AlertEntity
 import com.example.data.local.RateEntity
@@ -122,6 +124,25 @@ fun AlertsScreen(
 
     var isBatteryIgnoring by remember {
         mutableStateOf(viewModel.isIgnoringBatteryOptimizations())
+    }
+
+    var canScheduleExact by remember {
+        mutableStateOf(viewModel.canScheduleExactAlarms())
+    }
+
+    // Al volver de los ajustes del sistema se releen los permisos; si se concedió la alarma exacta,
+    // se reprograman las alarmas para que dejen de ser inexactas.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        isBatteryIgnoring = viewModel.isIgnoringBatteryOptimizations()
+        val exactNow = viewModel.canScheduleExactAlarms()
+        if (exactNow && !canScheduleExact) viewModel.rescheduleAllAlarms()
+        canScheduleExact = exactNow
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            hasPostNotificationPermission = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        }
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -325,6 +346,51 @@ fun AlertsScreen(
                                 modifier = Modifier.align(Alignment.End)
                             ) {
                                 Text("Ajustar Batería", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Banner de alarmas exactas (Android 12+): sin el permiso, la hora de los avisos puede retrasarse
+            if (!canScheduleExact) {
+                item(key = "exact_alarm_banner", contentType = "banner") {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.35f)
+                        ),
+                        border = CardDefaults.outlinedCardBorder().copy(
+                            brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.5f))
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = "Alarmas exactas desactivadas",
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "Sin este permiso, los avisos de las 8:00 AM y de cada 2 horas pueden llegar con retraso. Concédelo en los ajustes del sistema.",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Button(
+                                onClick = { viewModel.requestExactAlarmPermission() },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .align(Alignment.End)
+                                    .testTag("btn_exact_alarm_permission")
+                            ) {
+                                Text("Permitir Alarmas Exactas", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
                             }
                         }
                     }

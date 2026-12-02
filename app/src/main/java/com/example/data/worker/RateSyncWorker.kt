@@ -9,9 +9,11 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import android.util.Log
 import com.example.data.notifications.NotificationHelper
 import com.example.data.notifications.NotificationPreferences
+import com.example.data.notifications.ScheduledReports
 import com.example.data.preferences.AppPreferences
 import com.example.data.repository.RateRepository
 import com.example.data.repository.RefreshStatus
@@ -29,12 +31,20 @@ class RateSyncWorker(
 
     override suspend fun doWork(): Result {
         return try {
+            val notificationHelper = NotificationHelper(applicationContext)
+            val notificationPreferences = NotificationPreferences.getInstance(applicationContext)
             val repository = RateRepository.create(
                 context = applicationContext,
-                notificationHelper = NotificationHelper(applicationContext),
-                notificationPreferences = NotificationPreferences(applicationContext)
+                notificationHelper = notificationHelper,
+                notificationPreferences = notificationPreferences
             )
             val lowDataMode = AppPreferences(applicationContext).isLowDataMode()
+
+            // Reintento de un reporte programado cuya alarma sonó sin conexión.
+            val reportAction = inputData.getString(KEY_REPORT_ACTION)
+            if (reportAction != null) {
+                return deliverPendingReport(reportAction, repository, notificationHelper, notificationPreferences, lowDataMode)
+            }
 
             val refreshResult = repository.refreshRates(
                 fromBackgroundSchedule = true,
@@ -50,14 +60,76 @@ class RateSyncWorker(
         }
     }
 
+    private suspend fun deliverPendingReport(
+        action: String,
+        repository: RateRepository,
+        notificationHelper: NotificationHelper,
+        notificationPreferences: NotificationPreferences,
+        lowDataMode: Boolean
+    ): Result {
+        val validUntil = inputData.getLong(KEY_REPORT_VALID_UNTIL, 0L)
+        if (System.currentTimeMillis() > validUntil) {
+            Log.d(TAG, "Reporte $action descartado: ya no está vigente.")
+            return Result.success()
+        }
+
+        val refreshResult = repository.refreshRates(
+            fromBackgroundSchedule = true,
+            lowDataMode = lowDataMode,
+            notifyRateChanges = false
+        )
+        if (refreshResult.status == RefreshStatus.OFFLINE) {
+            return if (runAttemptCount >= MAX_REPORT_ATTEMPTS) Result.success() else Result.retry()
+        }
+        ScheduledReports.deliver(action, refreshResult.updatedRates, notificationHelper, notificationPreferences)
+        return Result.success()
+    }
+
     companion object {
         private const val TAG = "RateSyncWorker"
         const val WORK_NAME_PERIODIC ="rate_sync_periodic_work"
         const val WORK_NAME_ONETIME = "rate_sync_onetime_work"
+        private const val WORK_NAME_REPORT_RETRY_PREFIX = "rate_report_retry_"
+
+        /** Nombre del trabajo único de reintento para el reporte [action] (uno pendiente por tipo). */
+        fun reportRetryWorkName(action: String): String = WORK_NAME_REPORT_RETRY_PREFIX + action
+
+        private const val KEY_REPORT_ACTION = "report_action"
+        private const val KEY_REPORT_VALID_UNTIL = "report_valid_until"
+
+        /** Intentos máximos de un reporte pendiente antes de descartarlo. */
+        const val MAX_REPORT_ATTEMPTS = 3
+
+        /** Un reporte pendiente deja de tener sentido pasado este tiempo desde que debía sonar la alarma. */
+        const val REPORT_VALIDITY_MS = 2L * 60 * 60 * 1000
+
+        /**
+         * Programa la entrega de un reporte (BCV o USDT) en cuanto haya conexión, cuando la alarma sonó
+         * sin red. Si la red tarda más de [REPORT_VALIDITY_MS], el reporte se descarta.
+         */
+        fun scheduleReportRetry(context: Context, action: String, now: Long = System.currentTimeMillis()) {
+            val request = OneTimeWorkRequestBuilder<RateSyncWorker>()
+                .setConstraints(
+                    Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+                )
+                .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 5, TimeUnit.MINUTES)
+                .setInputData(
+                    workDataOf(
+                        KEY_REPORT_ACTION to action,
+                        KEY_REPORT_VALID_UNTIL to now + REPORT_VALIDITY_MS
+                    )
+                )
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                reportRetryWorkName(action),
+                androidx.work.ExistingWorkPolicy.REPLACE,
+                request
+            )
+        }
 
         /**
          * Programa la sincronización periódica con WorkManager.
-         * Requiere conectividad a red.
+         * Requiere conectividad a red. Con `KEEP` no se reinicia el reloj del trabajo en cada arranque.
          */
         fun schedulePeriodicSync(
             context: Context,
@@ -77,7 +149,7 @@ class RateSyncWorker(
 
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 WORK_NAME_PERIODIC,
-                ExistingPeriodicWorkPolicy.UPDATE,
+                ExistingPeriodicWorkPolicy.KEEP,
                 periodicRequest
             )
         }

@@ -33,7 +33,9 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
  * Gestor de preferencias de notificación utilizando Jetpack DataStore Preferences
  * con tipos seguros, reactividad y migración transparente de SharedPreferences.
  */
-class NotificationPreferences(private val context: Context) {
+class NotificationPreferences(context: Context) {
+
+    private val context: Context = context.applicationContext ?: context
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
@@ -182,5 +184,19 @@ class NotificationPreferences(private val context: Context) {
         scope.launch {
             updateLastNotifiedPriceSuspend(currencyId, price)
         }
+    }
+
+    companion object {
+        @Volatile
+        private var instance: NotificationPreferences? = null
+
+        /**
+         * Instancia compartida de la app. Cada instancia mantiene un scope y un `stateIn` eager que viven
+         * mientras viva el proceso, así que se reutiliza la misma en la UI, el worker y los receptores.
+         */
+        fun getInstance(context: Context): NotificationPreferences =
+            instance ?: synchronized(this) {
+                instance ?: NotificationPreferences(context).also { instance = it }
+            }
     }
 }
