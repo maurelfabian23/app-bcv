@@ -54,6 +54,15 @@ class MoneyMathTest {
     }
 
     @Test
+    fun typedDigitsFillCentsFirst() {
+        assertEquals("0,01", MoneyMath.amountFromTypedDigits("1"))
+        assertEquals("123,45", MoneyMath.amountFromTypedDigits("12345"))
+        assertEquals("1234,56", MoneyMath.amountFromTypedDigits("1.234,56"))
+        assertEquals("", MoneyMath.amountFromTypedDigits("0,0"))
+        assertEquals("999999999999,99", MoneyMath.amountFromTypedDigits("9".repeat(20)))
+    }
+
+    @Test
     fun convertIsExactWhereDoubleIsNot() {
         // 0.1 + 0.2 != 0.3 en Double; en BigDecimal la conversión es exacta
         val result = MoneyMath.convert(BigDecimal("3"), sourceRate = 0.1, targetRate = 1.0)

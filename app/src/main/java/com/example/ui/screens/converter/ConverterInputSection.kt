@@ -43,9 +43,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.util.AppFormatters
@@ -202,11 +204,16 @@ internal fun AmountField(
     onClear: () -> Unit
 ) {
     val focusManager = LocalFocusManager.current
+    val formatted = remember(value) { AppFormatters.amount(value) }
     OutlinedTextField(
-        value = value,
+        // El cursor va siempre al final porque los dígitos entran por los céntimos.
+        value = TextFieldValue(text = formatted, selection = TextRange(formatted.length)),
         onValueChange = { new ->
-            // Solo se acepta texto ya válido (dígitos y un separador): los caracteres inválidos se ignoran.
-            if (new == MoneyMath.sanitizeDecimalInput(new)) onValueChange(new)
+            // Mover el cursor o escribir caracteres que no son dígitos no cambia el monto.
+            val amount = MoneyMath.amountFromTypedDigits(new.text)
+            if (amount != MoneyMath.amountFromTypedDigits(formatted)) {
+                onValueChange(amount)
+            }
         },
         label = { Text("Monto") },
         suffix = {
@@ -223,9 +230,9 @@ internal fun AmountField(
                 }
             }
         },
-        placeholder = { Text("0") },
+        placeholder = { Text("0,00") },
         singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
         textStyle = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
         shape = RoundedCornerShape(16.dp),

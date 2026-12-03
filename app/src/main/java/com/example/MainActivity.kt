@@ -12,6 +12,8 @@ import androidx.activity.viewModels
 import androidx.annotation.StringRes
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -357,6 +359,16 @@ fun MainAppContent(
         // Ajustes: pantalla propia sobre la navegación; Atrás la cierra.
         if (showSettings) {
             BackHandler { showSettings = false }
+        }
+        // Solo se anima la entrada (deslizamiento desde la derecha + fundido); el cierre es inmediato.
+        AnimatedVisibility(
+            visible = showSettings,
+            enter = slideInHorizontally(
+                initialOffsetX = { fullWidth -> fullWidth },
+                animationSpec = tween(320, easing = FastOutSlowInEasing)
+            ) + fadeIn(animationSpec = tween(320, easing = FastOutSlowInEasing)),
+            exit = ExitTransition.None
+        ) {
             SettingsScreen(
                 settings = settingsState,
                 versionName = BuildConfig.VERSION_NAME,

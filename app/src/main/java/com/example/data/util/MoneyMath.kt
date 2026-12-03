@@ -17,6 +17,9 @@ object MoneyMath {
     /** Máximo de decimales aceptados en una entrada de usuario. */
     const val MAX_DECIMAL_DIGITS = 4
 
+    /** Decimales del monto del convertidor. */
+    const val AMOUNT_DECIMAL_DIGITS = 2
+
     /** Escala (decimales) con la que se guardan y muestran las tasas. */
     const val RATE_SCALE = 2
 
@@ -94,6 +97,19 @@ object MoneyMath {
         val withIntegerPart = if (normalized.startsWith(".")) "0$normalized" else normalized
         val withoutTrailingDot = withIntegerPart.removeSuffix(".")
         return withoutTrailingDot.toBigDecimalOrNull()
+    }
+
+    /**
+     * Entrada tipo caja registradora: los dígitos entran por los céntimos, así que no hace falta
+     * escribir la coma (`1` → `0,01`, `12345` → `123,45`). Ignora todo lo que no sea dígito y
+     * devuelve el monto sin separador de miles, o vacío si no queda ningún dígito distinto de cero.
+     */
+    fun amountFromTypedDigits(typed: String): String {
+        val digits = typed.filter { it.isAsciiDigit() }
+            .trimStart('0')
+            .take(MAX_INTEGER_DIGITS + AMOUNT_DECIMAL_DIGITS)
+        if (digits.isEmpty()) return ""
+        return BigDecimal(digits).movePointLeft(AMOUNT_DECIMAL_DIGITS).toPlainString().replace('.', ',')
     }
 
     /**

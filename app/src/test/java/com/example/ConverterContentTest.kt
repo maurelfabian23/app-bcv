@@ -3,6 +3,7 @@ package com.example
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -89,7 +90,14 @@ class ConverterContentTest {
         assertTrue(received.isEmpty())
 
         rule.onNodeWithTag("converter_input_amount").performTextInput("5")
-        assertEquals(listOf("1005"), received)
+        assertEquals(listOf("1000,05"), received)
+    }
+
+    @Test
+    fun amountIsShownWithThousandsSeparatorsAndTwoDecimals() {
+        show(ConverterState(amountInput = "1000000", sourceCurrencyId = "USD_BCV", targetCurrencyId = "VES"), rates)
+
+        rule.onNodeWithTag("converter_input_amount").assertTextContains("1.000.000,00")
     }
 
     @Test

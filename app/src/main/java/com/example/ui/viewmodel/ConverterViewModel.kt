@@ -72,7 +72,8 @@ class ConverterViewModel(repository: RateRepository) : ViewModel() {
     }
 
     fun setInput(amount: String) {
-        _converterState.value = _converterState.value.copy(amountInput = MoneyMath.sanitizeDecimalInput(amount))
+        val sanitized = MoneyMath.sanitizeDecimalInput(amount, maxDecimalDigits = MoneyMath.AMOUNT_DECIMAL_DIGITS)
+        _converterState.value = _converterState.value.copy(amountInput = sanitized)
         updateConverterCalculation()
     }
 

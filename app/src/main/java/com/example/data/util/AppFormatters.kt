@@ -80,6 +80,13 @@ object AppFormatters {
     /** Número para editar en un campo de texto (sin separador de miles): `804,81`. */
     fun input(value: Double, decimals: Int = 2): String = decimal(value, decimals, grouping = false)
 
+    /** Monto del convertidor con miles y 2 decimales (`1.000.000,00`); vacío si no hay número. */
+    fun amount(raw: String): String {
+        val value = MoneyMath.parseDecimal(raw) ?: return ""
+        return numberFormat(MoneyMath.AMOUNT_DECIMAL_DIGITS, grouping = true, signed = false, plain = false)
+            .format(value)
+    }
+
     /** Número plano independiente del idioma (`804.81`), pensado para el portapapeles. */
     fun plain(value: Double, decimals: Int = 2): String {
         if (!value.isFinite()) return NO_VALUE
