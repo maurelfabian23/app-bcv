@@ -19,11 +19,10 @@ android {
     // En CI cada ejecución aporta un número creciente; en local usa el conteo de commits (así el APK nuevo siempre se puede instalar sobre el anterior).
     val appVersionBase = "1.0"
     val ciRunNumber = providers.environmentVariable("GITHUB_RUN_NUMBER").orNull?.toIntOrNull()
-    val gitCommitCount = providers.exec {
+    val computedVersionCode = ciRunNumber ?: providers.exec {
       commandLine("git", "rev-list", "--count", "HEAD")
       isIgnoreExitValue = true
-    }.standardOutput.asText.orNull?.trim()?.toIntOrNull()
-    val computedVersionCode = ciRunNumber ?: gitCommitCount ?: 1
+    }.standardOutput.asText.orNull?.trim()?.toIntOrNull() ?: 1
     val computedVersionName = "$appVersionBase.$computedVersionCode"
 
     versionCode = computedVersionCode

@@ -6,7 +6,6 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowBackground">?android:attr/colorBackground</item>
         <item name="android:fontFamily">@font/google_sans_flex</item>
-        <item name="fontFamily">@font/google_sans_flex</item>
     </style>
 
     <!-- Official Android 12+ SplashScreen theme with animated icon -->
