@@ -4,6 +4,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
@@ -50,5 +53,18 @@ class MainNavigationTest {
 
         rule.onNodeWithTag("rates_dashboard_screen").assertIsDisplayed()
         assertFalse(rule.activity.isFinishing)
+    }
+
+    @Test
+    fun horizontalSwipeChangesBetweenScreens() {
+        rule.onNodeWithTag("rates_dashboard_screen").assertIsDisplayed()
+
+        rule.onNodeWithTag("main_pager").performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("chart_history_screen").assertIsDisplayed()
+
+        rule.onNodeWithTag("main_pager").performTouchInput { swipeRight() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("rates_dashboard_screen").assertIsDisplayed()
     }
 }

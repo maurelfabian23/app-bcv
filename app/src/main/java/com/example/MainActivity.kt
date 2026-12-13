@@ -11,18 +11,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.annotation.StringRes
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.core.animation.doOnEnd
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.background
@@ -54,9 +50,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -152,15 +150,28 @@ fun MainAppContent(
     converterViewModel: ConverterViewModel = viewModel(factory = AppViewModelProvider.Factory),
     alertsViewModel: AlertsViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
-    // Estado guardable: la pestaña y la pantalla de ajustes sobreviven a rotaciones y a la recreación del proceso.
-    var currentDestination by rememberSaveable { mutableStateOf(AppDestination.RATES) }
+    // Estado guardable: la pestaña (PagerState) y la pantalla de ajustes sobreviven a rotaciones y a la recreación del proceso.
+    val destinations = AppDestination.entries
+    val pagerState = rememberPagerState(
+        initialPage = AppDestination.RATES.ordinal,
+        pageCount = { destinations.size }
+    )
+    val coroutineScope = rememberCoroutineScope()
+    val currentDestination = destinations[pagerState.currentPage]
+    val navigateTo: (AppDestination) -> Unit = { destination ->
+        if (pagerState.currentPage != destination.ordinal) {
+            coroutineScope.launch {
+                pagerState.animateScrollToPage(destination.ordinal)
+            }
+        }
+    }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     // Conserva el estado (scroll, campos) de cada pestaña al cambiar entre ellas.
     val saveableStateHolder = rememberSaveableStateHolder()
 
     // Atrás desde cualquier pestaña vuelve primero a "Tasas"; solo desde "Tasas" se sale de la app.
-    BackHandler(enabled = currentDestination != AppDestination.RATES) {
-        currentDestination = AppDestination.RATES
+    BackHandler(enabled = pagerState.currentPage != AppDestination.RATES.ordinal) {
+        navigateTo(AppDestination.RATES)
     }
 
     val rates by viewModel.ratesState.collectAsStateWithLifecycle()
@@ -233,7 +244,7 @@ fun MainAppContent(
                             val isSelected = destination == currentDestination
                             NavigationBarItem(
                                 selected = isSelected,
-                                onClick = { currentDestination = destination },
+                                onClick = { navigateTo(destination) },
                                 icon = { DestinationIcon(destination, isSelected, triggeredAlertsCount) },
                                 label = { DestinationLabel(destination, isSelected) },
                                 colors = NavigationBarItemDefaults.colors(
@@ -263,7 +274,7 @@ fun MainAppContent(
                             val isSelected = destination == currentDestination
                             NavigationRailItem(
                                 selected = isSelected,
-                                onClick = { currentDestination = destination },
+                                onClick = { navigateTo(destination) },
                                 icon = { DestinationIcon(destination, isSelected, triggeredAlertsCount) },
                                 label = { DestinationLabel(destination, isSelected) },
                                 modifier = Modifier.testTag(destination.testTag)
@@ -279,24 +290,14 @@ fun MainAppContent(
                     contentAlignment = Alignment.TopCenter
                 ) {
                     Box(modifier = Modifier.widthIn(max = MAX_CONTENT_WIDTH_DP.dp).fillMaxSize()) {
-                    AnimatedContent(
-                        targetState = currentDestination,
-                        transitionSpec = {
-                            val isForward = targetState.ordinal > initialState.ordinal
-                            val enterTransition = slideInHorizontally(
-                                initialOffsetX = { fullWidth -> if (isForward) (fullWidth * 0.20f).toInt() else -(fullWidth * 0.20f).toInt() },
-                                animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
-                            ) + fadeIn(animationSpec = tween(280, easing = FastOutSlowInEasing))
-
-                            val exitTransition = slideOutHorizontally(
-                                targetOffsetX = { fullWidth -> if (isForward) -(fullWidth * 0.20f).toInt() else (fullWidth * 0.20f).toInt() },
-                                animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
-                            ) + fadeOut(animationSpec = tween(200, easing = FastOutSlowInEasing))
-
-                            enterTransition togetherWith exitTransition
-                        },
-                        label = "screen_transition"
-                    ) { destination ->
+                    HorizontalPager(
+                        state = pagerState,
+                        key = { page -> destinations[page].name },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .testTag("main_pager")
+                    ) { page ->
+                        val destination = destinations[page]
                         saveableStateHolder.SaveableStateProvider(destination.name) {
                             when (destination) {
                                 AppDestination.RATES -> RatesDashboardScreen(
@@ -312,14 +313,14 @@ fun MainAppContent(
                                     onCreateAlert = alertsViewModel::createAlert,
                                     onNavigateToChart = { currencyId ->
                                         viewModel.selectChartCurrency(currencyId)
-                                        currentDestination = AppDestination.CHART
+                                        navigateTo(AppDestination.CHART)
                                     },
                                     onNavigateToConverter = { currencyId ->
                                         converterViewModel.setSourceCurrency(currencyId)
-                                        currentDestination = AppDestination.CONVERTER
+                                        navigateTo(AppDestination.CONVERTER)
                                     },
                                     onNavigateToAlerts = {
-                                        currentDestination = AppDestination.ALERTS
+                                        navigateTo(AppDestination.ALERTS)
                                     },
                                     onOpenSettings = { showSettings = true }
                                 )

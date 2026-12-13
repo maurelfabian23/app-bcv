@@ -16,9 +16,18 @@ android {
     applicationId = "com.aistudio.monitorbcv.vxtrkq"
     minSdk = 24
     targetSdk = 36
-    // En CI cada ejecución aporta un número creciente (así el APK nuevo siempre se puede instalar sobre el anterior).
-    versionCode = providers.environmentVariable("GITHUB_RUN_NUMBER").orNull?.toIntOrNull() ?: 1
-    versionName = "1.0"
+    // En CI cada ejecución aporta un número creciente; en local usa el conteo de commits (así el APK nuevo siempre se puede instalar sobre el anterior).
+    val appVersionBase = "1.0"
+    val ciRunNumber = providers.environmentVariable("GITHUB_RUN_NUMBER").orNull?.toIntOrNull()
+    val gitCommitCount = providers.exec {
+      commandLine("git", "rev-list", "--count", "HEAD")
+      isIgnoreExitValue = true
+    }.standardOutput.asText.orNull?.trim()?.toIntOrNull()
+    val computedVersionCode = ciRunNumber ?: gitCommitCount ?: 1
+    val computedVersionName = "$appVersionBase.$computedVersionCode"
+
+    versionCode = computedVersionCode
+    versionName = computedVersionName
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

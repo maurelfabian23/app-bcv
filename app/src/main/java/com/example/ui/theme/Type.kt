@@ -18,6 +18,21 @@ import com.example.R
 val GoogleSansFlex = FontFamily(
     Font(
         resId = R.font.google_sans_flex,
+        weight = FontWeight.Thin,
+        variationSettings = FontVariation.Settings(FontVariation.weight(100))
+    ),
+    Font(
+        resId = R.font.google_sans_flex,
+        weight = FontWeight.ExtraLight,
+        variationSettings = FontVariation.Settings(FontVariation.weight(200))
+    ),
+    Font(
+        resId = R.font.google_sans_flex,
+        weight = FontWeight.Light,
+        variationSettings = FontVariation.Settings(FontVariation.weight(300))
+    ),
+    Font(
+        resId = R.font.google_sans_flex,
         weight = FontWeight.Normal,
         variationSettings = FontVariation.Settings(FontVariation.weight(400))
     ),
@@ -40,6 +55,11 @@ val GoogleSansFlex = FontFamily(
         resId = R.font.google_sans_flex,
         weight = FontWeight.ExtraBold,
         variationSettings = FontVariation.Settings(FontVariation.weight(800))
+    ),
+    Font(
+        resId = R.font.google_sans_flex,
+        weight = FontWeight.Black,
+        variationSettings = FontVariation.Settings(FontVariation.weight(900))
     )
 )
 

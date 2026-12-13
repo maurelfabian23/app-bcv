@@ -50,10 +50,16 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: ./gradlew assembleRelease --no-daemon --stacktrace
 
+      - name: Publish Version Summary
+        run: |
+          echo "### Versión generada" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **versionName**: \`1.0.${{ github.run_number }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **versionCode**: \`${{ github.run_number }}\`" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload Release APK as Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: app-release
+          name: app-release-v1.0.${{ github.run_number }}
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
