@@ -160,7 +160,7 @@ fun AlertsScreen(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
-    var pendingDeleteIds by remember { mutableStateOf(setOf<Int>()) }
+    var pendingDeleteIds by remember { mutableStateOf(setOf<Long>()) }
 
     // Eliminación reversible: oculta la alerta de inmediato y ofrece "Deshacer" en Snackbar antes de borrarla.
     fun requestDeleteAlert(alert: AlertEntity) {
