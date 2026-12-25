@@ -5,13 +5,16 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19,15 +22,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import android.widget.Toast
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import com.example.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.Tab
@@ -45,7 +51,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -54,7 +59,8 @@ import com.example.data.local.AlertEntity
 import com.example.data.local.RateEntity
 import com.example.data.notifications.RateNotificationSetting
 import com.example.ui.components.CreateAlertDialog
-import com.example.ui.theme.WarningAmber
+import com.example.ui.theme.warningColor
+import kotlinx.coroutines.launch
 
 /**
  * Acciones de la pantalla de alertas. La pantalla no conoce al ViewModel: recibe estas funciones desde
@@ -152,9 +158,35 @@ fun AlertsScreen(
         }
     }
 
-    val triggeredAlerts = remember(alerts) { alerts.filter { it.isTriggered } }
-    val activeAlerts = remember(alerts) { alerts.filter { !it.isTriggered && it.isActive } }
-    val inactiveAlerts = remember(alerts) { alerts.filter { !it.isTriggered && !it.isActive } }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+    var pendingDeleteIds by remember { mutableStateOf(setOf<Int>()) }
+
+    // Eliminación reversible: oculta la alerta de inmediato y ofrece "Deshacer" en Snackbar antes de borrarla.
+    fun requestDeleteAlert(alert: AlertEntity) {
+        pendingDeleteIds = pendingDeleteIds + alert.id
+        coroutineScope.launch {
+            val result = snackbarHostState.showSnackbar(
+                message = "Alerta de ${alert.currencyName} eliminada",
+                actionLabel = "Deshacer",
+                withDismissAction = true,
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                pendingDeleteIds = pendingDeleteIds - alert.id
+            } else {
+                actions.onDeleteAlert(alert)
+                pendingDeleteIds = pendingDeleteIds - alert.id
+            }
+        }
+    }
+
+    val visibleAlerts = remember(alerts, pendingDeleteIds) {
+        alerts.filterNot { it.id in pendingDeleteIds }
+    }
+    val triggeredAlerts = remember(visibleAlerts) { visibleAlerts.filter { it.isTriggered } }
+    val activeAlerts = remember(visibleAlerts) { visibleAlerts.filter { !it.isTriggered && it.isActive } }
+    val inactiveAlerts = remember(visibleAlerts) { visibleAlerts.filter { !it.isTriggered && !it.isActive } }
 
     val ratesMap = remember(rates) { rates.associateBy { it.currencyId } }
 
@@ -191,19 +223,48 @@ fun AlertsScreen(
             if (selectedTab == TAB_PRICES) {
                 // SECTION 2: LÍMITES Y ALERTAS DE PRECIO OBJETIVO
                 item(key = "section_2_header", contentType = "section_header") {
-                    PriceAlertsHeader(onCreate = { showCreateDialog = true })
+                    PriceAlertsHeader()
+                }
+
+                if (triggeredAlerts.isEmpty() && activeAlerts.isEmpty() && inactiveAlerts.isEmpty()) {
+                    item(key = "empty_price_alerts", contentType = "empty_state") {
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("empty_price_alerts")
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "Aún no tienes alertas de precio",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "Crea un límite para recibir un aviso cuando el dólar, euro o USDT alcance el valor que necesitas.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
                 }
 
                 // Triggered alerts list
                 if (triggeredAlerts.isNotEmpty()) {
                     item(key = "triggered_alerts_title", contentType = "sub_header") {
                         Text(
-                            text = "DISPARADAS (${triggeredAlerts.size})",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.5.sp
-                            ),
-                            color = WarningAmber
+                            text = "Disparadas (${triggeredAlerts.size})",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = warningColor()
                         )
                     }
 
@@ -215,7 +276,7 @@ fun AlertsScreen(
                         TriggeredAlertCard(
                             alert = alert,
                             onReactivate = { actions.onResetAlert(alert) },
-                            onDelete = { actions.onDeleteAlert(alert) },
+                            onDelete = { requestDeleteAlert(alert) },
                             modifier = Modifier.animateItem()
                         )
                     }
@@ -225,11 +286,8 @@ fun AlertsScreen(
                 if (activeAlerts.isNotEmpty()) {
                     item(key = "active_alerts_title", contentType = "sub_header") {
                         Text(
-                            text = "ACTIVAS (${activeAlerts.size})",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 1.5.sp
-                            ),
+                            text = "Activas (${activeAlerts.size})",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -242,7 +300,7 @@ fun AlertsScreen(
                         ActiveAlertCard(
                             alert = alert,
                             onToggle = { actions.onToggleAlert(alert) },
-                            onDelete = { actions.onDeleteAlert(alert) },
+                            onDelete = { requestDeleteAlert(alert) },
                             modifier = Modifier.animateItem()
                         )
                     }
@@ -252,11 +310,8 @@ fun AlertsScreen(
                 if (inactiveAlerts.isNotEmpty()) {
                     item(key = "inactive_alerts_title", contentType = "sub_header") {
                         Text(
-                            text = "PAUSADAS (${inactiveAlerts.size})",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 1.5.sp
-                            ),
+                            text = "Pausadas (${inactiveAlerts.size})",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -269,7 +324,7 @@ fun AlertsScreen(
                         InactiveAlertCard(
                             alert = alert,
                             onToggle = { actions.onToggleAlert(alert) },
-                            onDelete = { actions.onDeleteAlert(alert) },
+                            onDelete = { requestDeleteAlert(alert) },
                             modifier = Modifier.animateItem()
                         )
                     }
@@ -334,18 +389,24 @@ fun AlertsScreen(
                         onTestBcv = {
                             withNotificationPermission {
                                 actions.onSendTestBcv()
-                                Toast.makeText(context, "Notificación BCV 8:00 AM enviada.", Toast.LENGTH_SHORT).show()
+                                coroutineScope.launch {
+                                    snackbarHostState.showSnackbar("Notificación de prueba BCV enviada.")
+                                }
                             }
                         },
                         onTestUsdt = {
                             withNotificationPermission {
                                 actions.onSendTestUsdt()
-                                Toast.makeText(context, "Notificación USDT enviada.", Toast.LENGTH_SHORT).show()
+                                coroutineScope.launch {
+                                    snackbarHostState.showSnackbar("Notificación de prueba USDT enviada.")
+                                }
                             }
                         },
                         onSyncNow = {
                             actions.onRescheduleAndSyncNow()
-                            Toast.makeText(context, "Alarmas y sincronización reprogramadas con éxito.", Toast.LENGTH_SHORT).show()
+                            coroutineScope.launch {
+                                snackbarHostState.showSnackbar("Alarmas y sincronización reprogramadas.")
+                            }
                         }
                     )
                 }
@@ -355,6 +416,13 @@ fun AlertsScreen(
                 Spacer(modifier = Modifier.height(72.dp))
             }
         }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = if (selectedTab == TAB_PRICES) 88.dp else 16.dp, start = 16.dp, end = 16.dp)
+        )
 
         if (selectedTab == TAB_PRICES) {
             // Floating Action Button to create custom target alert
@@ -373,8 +441,8 @@ fun AlertsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = "Nuevo Límite")
-                    Text("Nuevo Límite", fontWeight = FontWeight.ExtraBold)
+                    Icon(Icons.Default.Add, contentDescription = null)
+                    Text("Nuevo límite", fontWeight = FontWeight.Bold)
                 }
             }
         }

@@ -23,13 +23,16 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,9 +52,10 @@ import androidx.compose.ui.unit.sp
 import com.example.data.local.AlertDirection
 import com.example.data.local.RateEntity
 import com.example.data.util.MoneyMath
-import com.example.ui.theme.BearishRed
-import com.example.ui.theme.BullishGreen
+import com.example.ui.theme.bearishColor
+import com.example.ui.theme.bullishColor
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateAlertDialog(
     initialRate: RateEntity?,
@@ -83,11 +87,8 @@ fun CreateAlertDialog(
                     tint = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = "Crear Alerta de Precio",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = (-0.3).sp
-                    )
+                    text = "Crear alerta de precio",
+                    style = MaterialTheme.typography.titleLarge
                 )
             }
         },
@@ -106,11 +107,8 @@ fun CreateAlertDialog(
 
                 // Currency selector chips
                 Text(
-                    text = "Divisa a monitorear:",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 1.2.sp
-                    ),
+                    text = "Divisa a monitorear",
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 LazyRow(
@@ -130,7 +128,7 @@ fun CreateAlertDialog(
                                 targetPriceText = AppFormatters.input(if (selectedDirection == AlertDirection.ABOVE) rate.priceVes * 1.02 else rate.priceVes * 0.98)
                             },
                             shape = RoundedCornerShape(100.dp),
-                            label = { Text(rate.symbol, fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold) },
+                            label = { Text(rate.symbol, style = MaterialTheme.typography.labelMedium, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                                 selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -153,13 +151,16 @@ fun CreateAlertDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Precio actual de referencia:",
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            text = "Precio actual de referencia",
+                            style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
                             text = "${AppFormatters.price(currentPrice)} VES",
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontFeatureSettings = "tnum"
+                            ),
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -167,86 +168,47 @@ fun CreateAlertDialog(
 
                 // Condition Direction toggle (Suba / Baje)
                 Text(
-                    text = "Condición de disparo:",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 1.2.sp
-                    ),
+                    text = "Condición de disparo",
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    val isAbove = selectedDirection == AlertDirection.ABOVE
-                    Surface(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable {
-                                selectedDirection = AlertDirection.ABOVE
-                                targetPriceText = AppFormatters.input(currentPrice * 1.02)
-                            },
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (isAbove) BullishGreen.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                        border = BorderStroke(
-                            1.dp,
-                            if (isAbove) BullishGreen else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
-                        )
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(vertical = 10.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                val bullish = bullishColor()
+                val bearish = bearishColor()
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    SegmentedButton(
+                        selected = selectedDirection == AlertDirection.ABOVE,
+                        onClick = {
+                            selectedDirection = AlertDirection.ABOVE
+                            targetPriceText = AppFormatters.input(currentPrice * 1.02)
+                        },
+                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                        icon = {
                             Icon(
                                 imageVector = Icons.Default.ArrowUpward,
                                 contentDescription = null,
-                                tint = if (isAbove) BullishGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = if (selectedDirection == AlertDirection.ABOVE) bullish else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(16.dp)
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "Cuando Suba a",
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
-                                color = if (isAbove) BullishGreen else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    val isBelow = selectedDirection == AlertDirection.BELOW
-                    Surface(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable {
-                                selectedDirection = AlertDirection.BELOW
-                                targetPriceText = AppFormatters.input(currentPrice * 0.98)
-                            },
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (isBelow) BearishRed.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                        border = BorderStroke(
-                            1.dp,
-                            if (isBelow) BearishRed else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
-                        )
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(vertical = 10.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                        },
+                        label = { Text("Suba a", style = MaterialTheme.typography.labelMedium) }
+                    )
+                    SegmentedButton(
+                        selected = selectedDirection == AlertDirection.BELOW,
+                        onClick = {
+                            selectedDirection = AlertDirection.BELOW
+                            targetPriceText = AppFormatters.input(currentPrice * 0.98)
+                        },
+                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                        icon = {
                             Icon(
                                 imageVector = Icons.Default.ArrowDownward,
                                 contentDescription = null,
-                                tint = if (isBelow) BearishRed else MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = if (selectedDirection == AlertDirection.BELOW) bearish else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(16.dp)
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "Cuando Baje a",
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
-                                color = if (isBelow) BearishRed else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
+                        },
+                        label = { Text("Baje a", style = MaterialTheme.typography.labelMedium) }
+                    )
                 }
 
                 // Target Price Input
@@ -270,7 +232,7 @@ fun CreateAlertDialog(
                 // Quick percentage shortcuts
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     val multiplier = if (selectedDirection == AlertDirection.ABOVE) 1.0 else -1.0
                     listOf(0.01, 0.02, 0.05, 0.10).forEach { pct ->
@@ -280,13 +242,15 @@ fun CreateAlertDialog(
                                 targetPriceText = AppFormatters.input(target)
                             },
                             shape = RoundedCornerShape(100.dp),
-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                            modifier = Modifier.height(30.dp)
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                            modifier = Modifier.weight(1f)
                         ) {
                             Text(
                                 text = "${if (multiplier > 0) "+" else "-"}${(pct * 100).toInt()}%",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.ExtraBold
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontFeatureSettings = "tnum"
+                                )
                             )
                         }
                     }
@@ -327,7 +291,7 @@ fun CreateAlertDialog(
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.testTag("btn_save_alert")
             ) {
-                Text("Crear Alerta", fontWeight = FontWeight.ExtraBold)
+                Text("Crear alerta", fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {

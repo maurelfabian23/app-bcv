@@ -88,12 +88,8 @@ internal fun ResultPanel(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "RESULTADO ESTIMADO",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 1.2.sp,
-                        fontSize = 11.sp
-                    ),
+                    text = "Resultado estimado",
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f)
                 )
@@ -105,7 +101,7 @@ internal fun ResultPanel(
                     },
                     enabled = hasRate,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(48.dp)
                         .testTag("btn_copy_result")
                 ) {
                     Icon(
@@ -137,9 +133,10 @@ internal fun ResultPanel(
                         maxLines = 1,
                         softWrap = false,
                         style = MaterialTheme.typography.headlineLarge.copy(
-                            fontWeight = FontWeight.ExtraBold,
+                            fontWeight = FontWeight.Bold,
                             letterSpacing = (-0.5).sp,
-                            fontSize = amountSize
+                            fontSize = amountSize,
+                            fontFeatureSettings = "tnum"
                         ),
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.testTag("converter_result_amount")
@@ -160,7 +157,7 @@ internal fun ResultPanel(
                 } else {
                     "Sin tasa disponible para este par"
                 },
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                 color = if (hasRate) {
                     MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                 } else {
@@ -226,22 +223,21 @@ internal fun ComparisonRow(
                 )
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    text = "${AppFormatters.price(equivalent)} ${rate.symbol}",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                if (isTarget) {
                     Text(
-                        text = "DESTINO",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 1.sp,
-                            fontSize = 11.sp
+                        text = "${AppFormatters.price(equivalent)} ${rate.symbol}",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum"
                         ),
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
-                }
+                    if (isTarget) {
+                        Text(
+                            text = "Destino",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
             }
         }
     }
@@ -278,7 +274,10 @@ internal fun VesTotalCard(baseVesAmount: Double) {
             }
             Text(
                 text = "${AppFormatters.price(baseVesAmount)} Bs",
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontFeatureSettings = "tnum"
+                ),
                 color = MaterialTheme.colorScheme.onPrimaryContainer
             )
         }

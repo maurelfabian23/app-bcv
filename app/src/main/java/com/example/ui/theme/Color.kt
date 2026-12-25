@@ -1,6 +1,10 @@
 package com.example.ui.theme
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 // Editorial Aesthetic Palette
 val EditorialIceBlue = Color(0xFFD0E4FF)
@@ -28,6 +32,35 @@ val EmeraldDark = EditorialNavyMedium
 // Accessible dark variants for currency badges in Light Theme
 val UsdtGoldDark = Color(0xFF7D5700)
 val EuroBlueDark = Color(0xFF00639B)
+
+// Theme-aware semantic accessors (WCAG AA contrast in both Light and Dark themes)
+@Composable
+@ReadOnlyComposable
+fun isDarkSurface(): Boolean = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+
+@Composable
+@ReadOnlyComposable
+fun bullishColor(): Color = if (isDarkSurface()) BullishGreen else BullishGreenDark
+
+@Composable
+@ReadOnlyComposable
+fun bearishColor(): Color = if (isDarkSurface()) BearishRed else BearishRedDark
+
+@Composable
+@ReadOnlyComposable
+fun warningColor(): Color = if (isDarkSurface()) WarningAmber else WarningAmberDark
+
+@Composable
+@ReadOnlyComposable
+fun currencyAccentColor(currencyId: String): Color {
+    val dark = isDarkSurface()
+    return when (currencyId) {
+        "USD_BCV" -> if (dark) EditorialIceBlue else EditorialNavyDeep
+        "EUR_BCV" -> if (dark) EuroBlue else EuroBlueDark
+        "USDT_P2P" -> if (dark) UsdtGold else UsdtGoldDark
+        else -> MaterialTheme.colorScheme.primary
+    }
+}
 
 // Dark Theme Surfaces (Editorial Theme)
 val DarkBg = Color(0xFF111318)

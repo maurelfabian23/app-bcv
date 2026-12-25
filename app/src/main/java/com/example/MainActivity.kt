@@ -409,7 +409,7 @@ private fun DestinationLabel(destination: AppDestination, isSelected: Boolean) {
     Text(
         text = stringResource(destination.titleRes),
         style = MaterialTheme.typography.labelSmall,
-        fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold
+        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
     )
 }
 

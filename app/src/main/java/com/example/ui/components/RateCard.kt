@@ -57,16 +57,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.RateEntity
-import com.example.ui.theme.BearishRed
 import com.example.ui.theme.BearishRedDark
+import com.example.ui.theme.EditorialIceBlue
+import com.example.ui.theme.EuroBlue
 import com.example.ui.theme.UsdtGold
 import com.example.ui.theme.UsdtGoldDark
-import com.example.ui.theme.BullishGreen
-import com.example.ui.theme.BullishGreenDark
-import com.example.ui.theme.EditorialIceBlue
-import com.example.ui.theme.EditorialNavyDeep
-import com.example.ui.theme.EuroBlue
-import com.example.ui.theme.EuroBlueDark
+import com.example.ui.theme.bearishColor
+import com.example.ui.theme.bullishColor
+import com.example.ui.theme.currencyAccentColor
+import com.example.ui.theme.isDarkSurface
 
 @Composable
 fun RateCard(
@@ -78,21 +77,12 @@ fun RateCard(
     modifier: Modifier = Modifier,
     isHero: Boolean = false
 ) {
-    val isDarkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val isDarkTheme = isDarkSurface()
 
     val isPositive = rate.changePercent >= 0
-    val trendColor = if (isDarkTheme) {
-        if (isPositive) BullishGreen else BearishRed
-    } else {
-        if (isPositive) BullishGreenDark else BearishRedDark
-    }
+    val trendColor = if (isPositive) bullishColor() else bearishColor()
 
-    val badgeContentColor = when (rate.currencyId) {
-        "USD_BCV" -> if (isDarkTheme) EditorialIceBlue else EditorialNavyDeep
-        "EUR_BCV" -> if (isDarkTheme) EuroBlue else EuroBlueDark
-        "USDT_P2P" -> if (isDarkTheme) UsdtGold else UsdtGoldDark
-        else -> MaterialTheme.colorScheme.primary
-    }
+    val badgeContentColor = currencyAccentColor(rate.currencyId)
 
     val badgeContainerColor = when (rate.currencyId) {
         "USD_BCV" -> if (isDarkTheme) EditorialIceBlue.copy(alpha = 0.15f) else EditorialIceBlue.copy(alpha = 0.35f)
@@ -172,19 +162,13 @@ fun RateCard(
                 ) {
                     Column {
                         Text(
-                            text = "TASA OFICIAL DESTACADA",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 2.sp
-                            ),
-                            color = heroContentColor.copy(alpha = 0.7f)
+                            text = "Tasa oficial",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = heroContentColor.copy(alpha = 0.75f)
                         )
                         Text(
                             text = rate.name,
-                            style = MaterialTheme.typography.headlineSmall.copy(
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = (-0.3).sp
-                            ),
+                            style = MaterialTheme.typography.headlineSmall,
                             color = heroContentColor
                         )
                     }
@@ -218,7 +202,10 @@ fun RateCard(
                             ) { change ->
                                 Text(
                                     text = AppFormatters.percent(change),
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontFeatureSettings = "tnum"
+                                    ),
                                     color = heroPillContentColor
                                 )
                             }
@@ -258,9 +245,10 @@ fun RateCard(
                                 Text(
                                     text = AppFormatters.price(price),
                                     style = MaterialTheme.typography.displayLarge.copy(
-                                        fontWeight = FontWeight.ExtraBold,
+                                        fontWeight = FontWeight.Bold,
                                         fontSize = 44.sp,
-                                        letterSpacing = (-1).sp
+                                        letterSpacing = (-1).sp,
+                                        fontFeatureSettings = "tnum"
                                     ),
                                     color = heroContentColor
                                 )
@@ -268,7 +256,7 @@ fun RateCard(
                             Text(
                                 text = "VES",
                                 style = MaterialTheme.typography.titleLarge.copy(
-                                    fontWeight = FontWeight.ExtraBold,
+                                    fontWeight = FontWeight.Bold,
                                     color = heroContentColor.copy(alpha = 0.9f)
                                 ),
                                 modifier = Modifier.padding(bottom = 6.dp)
@@ -287,63 +275,51 @@ fun RateCard(
                 ) {
                     Text(
                         text = "Act: $lastUpdatedStr",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.labelSmall,
                         color = heroContentColor.copy(alpha = 0.8f)
                     )
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Surface(
-                            shape = CircleShape,
-                            color = heroContentColor.copy(alpha = 0.1f),
-                            modifier = Modifier.size(36.dp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        IconButton(
+                            onClick = onOpenConverter,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("btn_convert_${rate.currencyId.lowercase()}")
                         ) {
-                            IconButton(
-                                onClick = onOpenConverter,
-                                modifier = Modifier.testTag("btn_convert_${rate.currencyId.lowercase()}")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Calculate,
-                                    contentDescription = "Convertir",
-                                    tint = heroContentColor,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Default.Calculate,
+                                contentDescription = "Convertir",
+                                tint = heroContentColor,
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
 
-                        Surface(
-                            shape = CircleShape,
-                            color = heroContentColor.copy(alpha = 0.1f),
-                            modifier = Modifier.size(36.dp)
+                        IconButton(
+                            onClick = onOpenChart,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("btn_chart_${rate.currencyId.lowercase()}")
                         ) {
-                            IconButton(
-                                onClick = onOpenChart,
-                                modifier = Modifier.testTag("btn_chart_${rate.currencyId.lowercase()}")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.ShowChart,
-                                    contentDescription = "Gráfico",
-                                    tint = heroContentColor,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Default.ShowChart,
+                                contentDescription = "Gráfico",
+                                tint = heroContentColor,
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
 
-                        Surface(
-                            shape = CircleShape,
-                            color = heroContentColor.copy(alpha = 0.1f),
-                            modifier = Modifier.size(36.dp)
+                        IconButton(
+                            onClick = onSetAlert,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("btn_alert_${rate.currencyId.lowercase()}")
                         ) {
-                            IconButton(
-                                onClick = onSetAlert,
-                                modifier = Modifier.testTag("btn_alert_${rate.currencyId.lowercase()}")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.AddAlert,
-                                    contentDescription = "Crear Alerta",
-                                    tint = heroContentColor,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Default.AddAlert,
+                                contentDescription = "Crear alerta",
+                                tint = heroContentColor,
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
                     }
                 }
@@ -408,16 +384,12 @@ fun RateCard(
                         Column {
                             Text(
                                 text = rate.name,
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = rate.source.uppercase(),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.ExtraBold,
-                                    letterSpacing = 1.sp,
-                                    fontSize = 11.sp
-                                ),
+                                text = rate.source,
+                                style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -455,7 +427,10 @@ fun RateCard(
                             ) { change ->
                                 Text(
                                     text = AppFormatters.percent(change),
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontFeatureSettings = "tnum"
+                                    ),
                                     color = trendColor
                                 )
                             }
@@ -495,8 +470,9 @@ fun RateCard(
                                 Text(
                                     text = AppFormatters.price(price),
                                     style = MaterialTheme.typography.headlineLarge.copy(
-                                        fontWeight = FontWeight.ExtraBold,
-                                        letterSpacing = (-0.5).sp
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = (-0.5).sp,
+                                        fontFeatureSettings = "tnum"
                                     ),
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
@@ -504,7 +480,7 @@ fun RateCard(
                             Text(
                                 text = "VES",
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.ExtraBold,
+                                    fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
                                 ),
                                 modifier = Modifier.padding(bottom = 4.dp)
@@ -523,50 +499,50 @@ fun RateCard(
                 ) {
                     Text(
                         text = "Act: $lastUpdatedStr",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
                     )
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
                         IconButton(
                             onClick = onOpenConverter,
                             modifier = Modifier
-                                .size(34.dp)
+                                .size(48.dp)
                                 .testTag("btn_convert_${rate.currencyId.lowercase()}")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Calculate,
                                 contentDescription = "Convertir",
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
 
                         IconButton(
                             onClick = onOpenChart,
                             modifier = Modifier
-                                .size(34.dp)
+                                .size(48.dp)
                                 .testTag("btn_chart_${rate.currencyId.lowercase()}")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.ShowChart,
                                 contentDescription = "Gráfico",
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
 
                         IconButton(
                             onClick = onSetAlert,
                             modifier = Modifier
-                                .size(34.dp)
+                                .size(48.dp)
                                 .testTag("btn_alert_${rate.currencyId.lowercase()}")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.AddAlert,
-                                contentDescription = "Crear Alerta",
+                                contentDescription = "Crear alerta",
                                 tint = if (isDarkTheme) UsdtGold else UsdtGoldDark,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }

@@ -3,6 +3,8 @@ package com.example.ui.screens.settings
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -72,7 +74,7 @@ fun SettingsScreen(
                 title = {
                     Text(
                         text = stringResource(R.string.settings_title),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
+                        style = MaterialTheme.typography.titleLarge
                     )
                 },
                 navigationIcon = {
@@ -117,7 +119,7 @@ fun SettingsScreen(
 private fun SectionTitle(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
+        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
@@ -141,7 +143,7 @@ private fun AppearanceSection(settings: AppSettings, actions: SettingsActions) {
                         Text(
                             label,
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (settings.themeMode == mode) FontWeight.ExtraBold else FontWeight.Bold
+                            fontWeight = if (settings.themeMode == mode) FontWeight.Bold else FontWeight.Medium
                         )
                     }
                 )
@@ -161,18 +163,22 @@ private fun AppearanceSection(settings: AppSettings, actions: SettingsActions) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BackgroundSection(settings: AppSettings, actions: SettingsActions) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SectionTitle(stringResource(R.string.settings_section_background))
 
-        // Frecuencia del worker periódico
+        // Frecuencia del worker periódico (FlowRow evita recortes con texto grande)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             RowTitle(
                 stringResource(R.string.settings_sync_interval_title),
                 stringResource(R.string.settings_sync_interval_desc)
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 AppSettings.SYNC_INTERVAL_OPTIONS.forEach { minutes ->
                     FilterChip(
                         selected = settings.syncIntervalMinutes == minutes,
@@ -259,13 +265,13 @@ private fun AboutSection(versionName: String) {
                 )
                 Text(
                     text = stringResource(R.string.settings_sources_title),
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }
             Text(
                 text = stringResource(R.string.settings_sources_body),
-                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(

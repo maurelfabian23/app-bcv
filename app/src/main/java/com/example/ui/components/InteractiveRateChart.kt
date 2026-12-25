@@ -54,9 +54,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.HistoricalRateEntity
-import com.example.ui.theme.BearishRed
 import com.example.ui.theme.BullishGreen
-import kotlin.math.abs
+import com.example.ui.theme.bearishColor
+import com.example.ui.theme.bullishColor
 
 @Composable
 fun InteractiveRateChart(
@@ -110,7 +110,18 @@ fun InteractiveRateChart(
     val diffFromStart = activePrice - startPrice
     val pctFromStart = if (startPrice > 0) (diffFromStart / startPrice) * 100.0 else 0.0
 
-    val effectiveColor = if (diffFromStart >= 0) BullishGreen else BearishRed
+    val effectiveColor = if (diffFromStart >= 0) bullishColor() else bearishColor()
+    val chartSummary = remember(activePrice, pctFromStart, minPrice, maxPrice, currencySymbol) {
+        "Gráfico de tasa: actual ${AppFormatters.price(activePrice)} $currencySymbol, " +
+            "${AppFormatters.trendDescription(pctFromStart)}, " +
+            "máximo ${AppFormatters.price(maxPrice)}, mínimo ${AppFormatters.price(minPrice)}"
+    }
+
+    // Objetos de dibujo reutilizables: cero alocación de Path o PathEffect dentro del Canvas.
+    val linePath = remember { Path() }
+    val fillPath = remember { Path() }
+    val dashedGridEffect = remember { PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f) }
+    val dashedScrubEffect = remember { PathEffect.dashPathEffect(floatArrayOf(8f, 6f), 0f) }
 
     Column(
         modifier = modifier
@@ -137,12 +148,15 @@ fun InteractiveRateChart(
                 ) {
                     Text(
                         text = "${AppFormatters.price(activePrice)} ${currencySymbol}",
-                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum"
+                        ),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Surface(
                         shape = RoundedCornerShape(6.dp),
-                        color = (if (diffFromStart >= 0) BullishGreen else BearishRed).copy(alpha = 0.15f),
+                        color = effectiveColor.copy(alpha = 0.15f),
                         modifier = Modifier.padding(bottom = 4.dp)
                     ) {
                         Row(
@@ -157,13 +171,16 @@ fun InteractiveRateChart(
                                 imageVector = if (diffFromStart >= 0) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
                                 contentDescription = null,
                                 modifier = Modifier.size(12.dp),
-                                tint = if (diffFromStart >= 0) BullishGreen else BearishRed
+                                tint = effectiveColor
                             )
                             Spacer(modifier = Modifier.width(2.dp))
                             Text(
                                 text = AppFormatters.percent(pctFromStart),
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
-                                color = if (diffFromStart >= 0) BullishGreen else BearishRed
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = effectiveColor
                             )
                         }
                     }
@@ -174,12 +191,12 @@ fun InteractiveRateChart(
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     text = "Máx: ${AppFormatters.price(maxPrice)}",
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = "Mín: ${AppFormatters.price(minPrice)}",
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -204,6 +221,7 @@ fun InteractiveRateChart(
             Canvas(
                 modifier = Modifier
                     .fillMaxSize()
+                    .semantics { contentDescription = chartSummary }
                     .pointerInput(dataPoints) {
                         detectTapGestures(
                             onPress = { offset ->
@@ -245,17 +263,29 @@ fun InteractiveRateChart(
                 val stepX = canvasWidth / (dataPoints.size - 1).toFloat()
 
                 // Draw horizontal guide lines (Top, Middle, Bottom)
-                val dashedEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
-                val linesY = listOf(topPadding, topPadding + usableHeight / 2f, topPadding + usableHeight)
-                for (y in linesY) {
-                    drawLine(
-                        color = gridColor,
-                        start = Offset(0f, y),
-                        end = Offset(canvasWidth, y),
-                        strokeWidth = 1.dp.toPx(),
-                        pathEffect = dashedEffect
-                    )
-                }
+                val midY = topPadding + usableHeight / 2f
+                val botY = topPadding + usableHeight
+                drawLine(
+                    color = gridColor,
+                    start = Offset(0f, topPadding),
+                    end = Offset(canvasWidth, topPadding),
+                    strokeWidth = 1.dp.toPx(),
+                    pathEffect = dashedGridEffect
+                )
+                drawLine(
+                    color = gridColor,
+                    start = Offset(0f, midY),
+                    end = Offset(canvasWidth, midY),
+                    strokeWidth = 1.dp.toPx(),
+                    pathEffect = dashedGridEffect
+                )
+                drawLine(
+                    color = gridColor,
+                    start = Offset(0f, botY),
+                    end = Offset(canvasWidth, botY),
+                    strokeWidth = 1.dp.toPx(),
+                    pathEffect = dashedGridEffect
+                )
 
                 // Compute point coordinates
                 val points = dataPoints.mapIndexed { idx, item ->
@@ -265,9 +295,9 @@ fun InteractiveRateChart(
                     Offset(x, y)
                 }
 
-                // Construct smooth curve path
-                val linePath = Path()
-                val fillPath = Path()
+                // Construct smooth curve path (reusing remembered Path instances)
+                linePath.reset()
+                fillPath.reset()
 
                 points.forEachIndexed { i, pt ->
                     val animatedY = topPadding + (pt.y - topPadding) * progress + (usableHeight * (1f - progress))
@@ -322,7 +352,7 @@ fun InteractiveRateChart(
                             start = Offset(scrubX, 0f),
                             end = Offset(scrubX, canvasHeight),
                             strokeWidth = 1.5.dp.toPx(),
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f), 0f)
+                            pathEffect = dashedScrubEffect
                         )
 
                         // Outer glowing aura
@@ -359,30 +389,21 @@ fun InteractiveRateChart(
         ) {
             Text(
                 text = dataPoints.firstOrNull()?.dateFormatted ?: "",
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (dataPoints.size > 2) {
                 Text(
                     text = midDate,
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Text(
                 text = dataPoints.lastOrNull()?.dateFormatted ?: "",
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Text(
-            text = "Desliza para ver detalles",
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp),
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center
-        )
     }
 }

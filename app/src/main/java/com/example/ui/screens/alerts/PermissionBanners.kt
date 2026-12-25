@@ -67,13 +67,13 @@ internal fun NotificationPermissionBanner(onRequestPermission: () -> Unit) {
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Habilitar Notificaciones Push",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                        text = "Habilitar notificaciones",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Para recibir avisos cuando suba o baje el dólar/USDT, concede el permiso del sistema.",
-                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                        text = "Para recibir avisos cuando suba o baje el dólar o el USDT, concede el permiso del sistema.",
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -85,7 +85,7 @@ internal fun NotificationPermissionBanner(onRequestPermission: () -> Unit) {
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.align(Alignment.End)
             ) {
-                Text("Permitir Notificaciones", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                Text("Permitir notificaciones", style = MaterialTheme.typography.labelLarge)
             }
         }
     }
@@ -130,13 +130,13 @@ internal fun BatteryOptimizationBanner(onAdjust: () -> Unit) {
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Avisos en Segundo Plano (Sin Restricciones)",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                        text = "Avisos en segundo plano sin restricciones",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Para que las notificaciones a las 8:00 AM y cada 2 horas lleguen con la pantalla apagada o la app cerrada, desactiva la optimización de batería.",
-                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                        text = "Para que los reportes programados lleguen con la pantalla apagada o la app cerrada, desactiva la optimización de batería.",
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -146,7 +146,7 @@ internal fun BatteryOptimizationBanner(onAdjust: () -> Unit) {
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.align(Alignment.End)
             ) {
-                Text("Ajustar Batería", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                Text("Ajustar batería", style = MaterialTheme.typography.labelLarge)
             }
         }
     }
@@ -174,12 +174,12 @@ internal fun ExactAlarmBanner(onRequest: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = "Alarmas exactas desactivadas",
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Sin este permiso, los avisos de las 8:00 AM y de cada 2 horas pueden llegar con retraso. Concédelo en los ajustes del sistema.",
-                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                    text = "Sin este permiso, los avisos programados pueden llegar con retraso. Concédelo en los ajustes del sistema.",
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -190,7 +190,7 @@ internal fun ExactAlarmBanner(onRequest: () -> Unit) {
                     .align(Alignment.End)
                     .testTag("btn_exact_alarm_permission")
             ) {
-                Text("Permitir Alarmas Exactas", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                Text("Permitir alarmas exactas", style = MaterialTheme.typography.labelLarge)
             }
         }
     }

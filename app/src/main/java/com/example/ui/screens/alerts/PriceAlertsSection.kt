@@ -36,46 +36,29 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.AlertDirection
 import com.example.data.local.AlertEntity
-import com.example.ui.theme.BearishRed
-import com.example.ui.theme.BullishGreen
-import com.example.ui.theme.WarningAmber
+import com.example.ui.theme.bearishColor
+import com.example.ui.theme.bullishColor
+import com.example.ui.theme.warningColor
 
-/** Encabezado de la sección de alertas de precio objetivo, con el botón de crear una nueva. */
+/** Encabezado de la sección de alertas de precio objetivo. */
 @Composable
-internal fun PriceAlertsHeader(onCreate: () -> Unit) {
-    Row(
+internal fun PriceAlertsHeader() {
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 16.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+            .padding(top = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Column {
-            Text(
-                text = "ALERTAS DE PRECIO OBJETIVO",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.5.sp
-                ),
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                text = "Avisar cuando alcance un valor exacto",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        OutlinedButton(
-            onClick = onCreate,
-            shape = RoundedCornerShape(12.dp),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-            modifier = Modifier.height(36.dp)
-        ) {
-            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-            Spacer(modifier = Modifier.width(4.dp))
-            Text("Nuevo Límite", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        }
+        Text(
+            text = "Alertas de precio objetivo",
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = "Avisar cuando alcance un valor exacto",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -88,14 +71,16 @@ internal fun TriggeredAlertCard(
     modifier: Modifier = Modifier
 ) {
     val isAbove = alert.direction == AlertDirection.ABOVE
+    val warnColor = warningColor()
+    val trendColor = if (isAbove) bullishColor() else bearishColor()
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = WarningAmber.copy(alpha = 0.12f)
+            containerColor = warnColor.copy(alpha = 0.12f)
         ),
         border = CardDefaults.outlinedCardBorder().copy(
-            brush = androidx.compose.ui.graphics.SolidColor(WarningAmber.copy(alpha = 0.5f))
+            brush = androidx.compose.ui.graphics.SolidColor(warnColor.copy(alpha = 0.45f))
         )
     ) {
         Column(
@@ -116,24 +101,24 @@ internal fun TriggeredAlertCard(
                     Icon(
                         imageVector = if (isAbove) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
                         contentDescription = null,
-                        tint = if (isAbove) BullishGreen else BearishRed,
+                        tint = trendColor,
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
                         text = alert.currencyName,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
                 Surface(
                     shape = RoundedCornerShape(100.dp),
-                    color = WarningAmber.copy(alpha = 0.25f)
+                    color = warnColor.copy(alpha = 0.2f)
                 ) {
                     Text(
-                        text = "DISPARADA",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
-                        color = WarningAmber,
+                        text = "Disparada",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = warnColor,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
@@ -141,22 +126,25 @@ internal fun TriggeredAlertCard(
 
             Text(
                 text = "Condición: ${if (isAbove) "Subió a más de" else "Bajó a menos de"} ${AppFormatters.price(alert.targetPrice)} VES",
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontWeight = FontWeight.Medium,
+                    fontFeatureSettings = "tnum"
+                ),
                 color = MaterialTheme.colorScheme.onSurface
             )
 
             if (alert.triggeredPrice != null) {
                 Text(
                     text = "Precio registrado: ${AppFormatters.price(alert.triggeredPrice)} VES",
-                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
             if (alert.triggeredAt != null) {
                 Text(
-                    text = "Fecha: ${AppFormatters.dateTime(alert.triggeredAt, "dd/MM/yyyy · hh:mm a")}",
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                    text = "Fecha: ${AppFormatters.dateTime(alert.triggeredAt, "dd/MM/yyyy, hh:mm a")}",
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -169,14 +157,14 @@ internal fun TriggeredAlertCard(
                 ) {
                     Text(
                         text = "Nota: ${alert.note}",
-                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(8.dp)
                     )
                 }
             }
 
-            // Actions
+            // Actions (48dp touch targets)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
@@ -185,29 +173,28 @@ internal fun TriggeredAlertCard(
                 OutlinedButton(
                     onClick = { onReactivate() },
                     shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                    modifier = Modifier.height(34.dp)
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
                         contentDescription = null,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(16.dp)
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Reactivar", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Reactivar", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
                 }
 
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(4.dp))
 
                 IconButton(
                     onClick = { onDelete() },
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Delete,
-                        contentDescription = "Eliminar",
+                        contentDescription = "Eliminar alerta",
                         tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -224,6 +211,7 @@ internal fun ActiveAlertCard(
     modifier: Modifier = Modifier
 ) {
     val isAbove = alert.direction == AlertDirection.ABOVE
+    val trendColor = if (isAbove) bullishColor() else bearishColor()
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -250,12 +238,12 @@ internal fun ActiveAlertCard(
                     Icon(
                         imageVector = if (isAbove) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
                         contentDescription = null,
-                        tint = if (isAbove) BullishGreen else BearishRed,
+                        tint = trendColor,
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
                         text = alert.currencyName,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -278,25 +266,28 @@ internal fun ActiveAlertCard(
                 Column {
                     Text(
                         text = "Avisar cuando ${if (isAbove) "suba a más de" else "baje a menos de"}:",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
                         text = "${AppFormatters.price(alert.targetPrice)} VES",
-                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum"
+                        ),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
                 IconButton(
                     onClick = { onDelete() },
-                    modifier = Modifier.size(36.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Delete,
-                        contentDescription = "Eliminar",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                        modifier = Modifier.size(18.dp)
+                        contentDescription = "Eliminar alerta",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -304,7 +295,7 @@ internal fun ActiveAlertCard(
             if (alert.note.isNotEmpty()) {
                 Text(
                     text = "Nota: ${alert.note}",
-                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -331,20 +322,23 @@ internal fun InactiveAlertCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "${alert.currencyName} (${if (isAbove) ">" else "<"} ${AppFormatters.price(alert.targetPrice)} VES)",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontWeight = FontWeight.Medium,
+                        fontFeatureSettings = "tnum"
+                    ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = "Pausada",
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -355,13 +349,13 @@ internal fun InactiveAlertCard(
                 )
                 IconButton(
                     onClick = { onDelete() },
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Delete,
-                        contentDescription = "Eliminar",
-                        tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f),
-                        modifier = Modifier.size(16.dp)
+                        contentDescription = "Eliminar alerta",
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }

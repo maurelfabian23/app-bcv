@@ -36,11 +36,13 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -67,9 +69,8 @@ import com.example.data.local.AlertEntity
 import com.example.data.local.RateEntity
 import com.example.ui.components.CreateAlertDialog
 import com.example.ui.components.RateCard
-import com.example.ui.theme.BullishGreen
-import com.example.ui.theme.EditorialIceBlue
-import com.example.ui.theme.WarningAmber
+import com.example.ui.theme.bullishColor
+import com.example.ui.theme.warningColor
 import com.example.data.local.AlertDirection
 import kotlinx.coroutines.delay
 
@@ -148,108 +149,64 @@ fun RatesDashboardScreen(
     ) {
         // Editorial App Header
         item(key = "rates_header", contentType = "header") {
+            val freshness = remember(lastUpdatedTimestamp, nowMillis) {
+                describeFreshness(lastUpdatedTimestamp, nowMillis)
+            }
+            val freshnessColor = if (freshness.isStale) warningColor() else MaterialTheme.colorScheme.onSurfaceVariant
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        val freshness = remember(lastUpdatedTimestamp, nowMillis) {
-                            describeFreshness(lastUpdatedTimestamp, nowMillis)
-                        }
-                        val freshnessColor = if (freshness.isStale) WarningAmber else BullishGreen
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(6.dp)
-                                        .clip(CircleShape)
-                                        .background(freshnessColor)
-                                )
-                                Text(
-                                    text = freshness.label,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = FontWeight.ExtraBold,
-                                        letterSpacing = 1.sp
-                                    ),
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.testTag("rates_freshness_label")
-                                )
-                            }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(4.dp))
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Dólar BCV & Cripto",
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = (-0.5).sp
-                        ),
+                        text = "Dólar BCV y cripto",
+                        style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = freshness.label,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = freshnessColor,
+                        modifier = Modifier.testTag("rates_freshness_label")
                     )
                 }
 
-                // Top Action Buttons: Refresh & Settings cleanly spaced
+                // Top Action Buttons: Refresh & Settings (48dp touch targets)
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Refresh Button
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        border = CardDefaults.outlinedCardBorder().copy(
-                            brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
-                        ),
-                        modifier = Modifier.size(44.dp)
+                    IconButton(
+                        onClick = { onRefresh() },
+                        enabled = !isRefreshing,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("btn_refresh_rates")
                     ) {
-                        IconButton(
-                            onClick = { onRefresh() },
-                            enabled = !isRefreshing,
-                            modifier = Modifier.testTag("btn_refresh_rates")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = stringResource(R.string.dashboard_refresh),
-                                modifier = Modifier
-                                    .size(20.dp)
-                                    .graphicsLayer { rotationZ = rotation.value },
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = stringResource(R.string.dashboard_refresh),
+                            modifier = Modifier
+                                .size(22.dp)
+                                .graphicsLayer { rotationZ = rotation.value },
+                            tint = MaterialTheme.colorScheme.primary
+                        )
                     }
 
-                    // Settings Button
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        border = CardDefaults.outlinedCardBorder().copy(
-                            brush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
-                        ),
-                        modifier = Modifier.size(44.dp)
+                    IconButton(
+                        onClick = onOpenSettings,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("btn_open_settings")
                     ) {
-                        IconButton(
-                            onClick = onOpenSettings,
-                            modifier = Modifier.testTag("btn_open_settings")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Settings,
-                                contentDescription = stringResource(R.string.dashboard_settings),
-                                modifier = Modifier.size(20.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = stringResource(R.string.dashboard_settings),
+                            modifier = Modifier.size(22.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
@@ -258,6 +215,7 @@ fun RatesDashboardScreen(
         // Triggered Alert Banner if any
         if (triggeredAlerts.isNotEmpty()) {
             item(key = "banner_triggered_alerts", contentType = "alert_banner") {
+                val warnColor = warningColor()
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -265,11 +223,9 @@ fun RatesDashboardScreen(
                         .clickable { onNavigateToAlerts() }
                         .testTag("banner_triggered_alerts"),
                     colors = CardDefaults.cardColors(
-                        containerColor = WarningAmber.copy(alpha = 0.15f)
+                        containerColor = warnColor.copy(alpha = 0.14f)
                     ),
-                    border = CardDefaults.outlinedCardBorder().copy(
-                        brush = androidx.compose.ui.graphics.SolidColor(WarningAmber.copy(alpha = 0.5f))
-                    )
+                    border = BorderStroke(1.dp, warnColor.copy(alpha = 0.45f))
                 ) {
                     Row(
                         modifier = Modifier
@@ -278,29 +234,21 @@ fun RatesDashboardScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(WarningAmber.copy(alpha = 0.25f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.NotificationsActive,
-                                contentDescription = null,
-                                tint = WarningAmber,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Default.NotificationsActive,
+                            contentDescription = null,
+                            tint = warnColor,
+                            modifier = Modifier.size(22.dp)
+                        )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "¡Alerta de precio disparada!",
+                                text = "Alerta de precio alcanzada",
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = "${triggeredAlerts.first().currencyName} alcanzó ${AppFormatters.price(triggeredAlerts.first().targetPrice)} VES. Toca para revisar.",
-                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -318,24 +266,30 @@ fun RatesDashboardScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        modifier = Modifier.padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
                             text = errorMessage,
-                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f)
                         )
+                        TextButton(
+                            onClick = { onRefresh() },
+                            enabled = !isRefreshing
+                        ) {
+                            Text("Reintentar")
+                        }
                         IconButton(
                             onClick = { onDismissError() },
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
                                 contentDescription = "Cerrar",
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
@@ -359,18 +313,24 @@ fun RatesDashboardScreen(
                             .fillMaxWidth()
                             .padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
                             text = if (isRefreshing) "Obteniendo tasas…" else "Aún no hay tasas guardadas",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Conéctate a internet y toca actualizar para descargar las tasas del BCV y P2P.",
-                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                            text = "Conéctate a internet y actualiza para descargar las tasas del BCV y P2P.",
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        FilledTonalButton(
+                            onClick = { onRefresh() },
+                            enabled = !isRefreshing
+                        ) {
+                            Text(stringResource(R.string.dashboard_refresh))
+                        }
                     }
                 }
             }
@@ -394,8 +354,9 @@ fun RatesDashboardScreen(
             }
         }
 
-        // Spread & Data Mode Status Bar (Editorial Aesthetic Cards)
+        // Spread & Data Mode Status Bar
         item(key = "status_and_spread_bar", contentType = "status_bar") {
+            val activeDataColor = bullishColor()
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -414,33 +375,24 @@ fun RatesDashboardScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.CompareArrows,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Default.CompareArrows,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
                         Column {
                             Text(
-                                text = "BRECHA OFICIAL",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.ExtraBold,
-                                    letterSpacing = 1.sp,
-                                    fontSize = 11.sp
-                                ),
+                                text = "Brecha oficial",
+                                style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
                                 text = spreadPercent?.let { AppFormatters.percent(it) } ?: "—",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontFeatureSettings = "tnum"
+                                ),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
@@ -462,34 +414,22 @@ fun RatesDashboardScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.DataUsage,
-                                contentDescription = null,
-                                tint = if (lowDataMode) BullishGreen else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Default.DataUsage,
+                            contentDescription = null,
+                            tint = if (lowDataMode) activeDataColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
                         Column {
                             Text(
-                                text = "MODO DE DATOS",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.ExtraBold,
-                                    letterSpacing = 1.sp,
-                                    fontSize = 11.sp
-                                ),
+                                text = "Modo de datos",
+                                style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = if (lowDataMode) "Ahorro Activo" else "Estándar",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                                color = if (lowDataMode) BullishGreen else MaterialTheme.colorScheme.onSurface
+                                text = if (lowDataMode) "Ahorro activo" else "Estándar",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = if (lowDataMode) activeDataColor else MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -508,17 +448,14 @@ fun RatesDashboardScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "OTRAS COTIZACIONES",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 1.5.sp
-                        ),
+                        text = "Otras cotizaciones",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
                         text = "${otherRates.size} activas",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

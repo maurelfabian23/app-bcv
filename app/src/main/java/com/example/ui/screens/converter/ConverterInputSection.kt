@@ -59,31 +59,11 @@ import com.example.ui.theme.WarningAmberDark
 
 @Composable
 internal fun ConverterHeader() {
-    Column {
-        Surface(
-            shape = RoundedCornerShape(6.dp),
-            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-        ) {
-            Text(
-                text = "CONVERTIDOR",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.8.sp
-                ),
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-            )
-        }
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = "Conversión de Divisas",
-            style = MaterialTheme.typography.headlineMedium.copy(
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = (-0.5).sp
-            ),
-            color = MaterialTheme.colorScheme.onBackground
-        )
-    }
+    Text(
+        text = "Conversión de divisas",
+        style = MaterialTheme.typography.headlineMedium,
+        color = MaterialTheme.colorScheme.onBackground
+    )
 }
 
 /** Línea compacta con la frescura de las tasas: verde si hay datos guardados, ámbar si no hay ninguno. */
@@ -97,9 +77,9 @@ internal fun RatesFreshnessChip(lastUpdatedTimestamp: Long, isLight: Boolean) {
     }
     val text = remember(lastUpdatedTimestamp) {
         if (hasData) {
-            "Tasas del ${AppFormatters.dateTime(lastUpdatedTimestamp, "dd/MM · hh:mm a")} · sin conexión OK"
+            "Tasas del ${AppFormatters.dateTime(lastUpdatedTimestamp, "dd/MM, hh:mm a")} · disponible sin conexión"
         } else {
-            "Sin tasas guardadas · sincroniza primero"
+            "Sin tasas guardadas · actualiza primero"
         }
     }
     Surface(
@@ -134,10 +114,7 @@ internal fun RatesFreshnessChip(lastUpdatedTimestamp: Long, isLight: Boolean) {
 internal fun SectionLabel(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.labelSmall.copy(
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 1.2.sp
-        ),
+        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
@@ -234,7 +211,10 @@ internal fun AmountField(
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-        textStyle = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+        textStyle = MaterialTheme.typography.headlineSmall.copy(
+            fontWeight = FontWeight.Bold,
+            fontFeatureSettings = "tnum"
+        ),
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier
             .fillMaxWidth()
@@ -259,13 +239,15 @@ internal fun QuickAddRow(isVes: Boolean, onPreset: (Double) -> Unit) {
                 contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
                 modifier = Modifier
                     .weight(1f)
-                    .height(40.dp)
+                    .height(48.dp)
                     .testTag("preset_${amount.toInt()}")
             ) {
                 Text(
                     text = "+${amount.toInt()}",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontFeatureSettings = "tnum"
+                    )
                 )
             }
         }

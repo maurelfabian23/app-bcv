@@ -22,10 +22,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Sync
 import com.example.BuildConfig
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -52,8 +55,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.RateEntity
 import com.example.data.notifications.RateNotificationSetting
-import com.example.ui.theme.BearishRed
-import com.example.ui.theme.BullishGreen
+import com.example.ui.theme.bearishColor
+import com.example.ui.theme.bullishColor
+import com.example.ui.theme.currencyAccentColor
 
 /** Encabezado de la sección de notificaciones automáticas por tasa (alzas y bajas). */
 @Composable
@@ -65,22 +69,19 @@ internal fun NotificationSectionHeader() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "NOTIFICACIONES POR TASA (ALZAS / BAJAS)",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.5.sp
-                ),
-                color = MaterialTheme.colorScheme.primary
+                text = "Notificaciones por tasa",
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = "Automático",
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                color = BullishGreen
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                color = bullishColor()
             )
         }
         Text(
-            text = "Selecciona de qué tasas deseas recibir notificaciones automáticas en tu barra de estado cuando suba o baje su cotización:",
-            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+            text = "Elige de qué tasas quieres recibir avisos cuando suba o baje su cotización.",
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 2.dp)
         )
@@ -115,21 +116,21 @@ internal fun BackgroundSyncInfoCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Tune,
+                    imageVector = Icons.Default.Schedule,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp)
                 )
                 Text(
-                    text = "⏰ Horarios Programados en Segundo Plano",
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                    text = "Horarios programados en segundo plano",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }
 
             Text(
-                text = "• 🏛️ Dólar & Euro BCV: Lunes a Viernes a las 8:00 AM (tasas oficiales vigentes al sincronizar).\n• 🪙 USDT P2P (referencia de mercado): Todos los días cada 2 horas de 8:00 AM a 10:00 PM.\n• 🌙 Madrugadas Silenciosas: No se envían notificaciones entre las 10:00 PM y las 8:00 AM para proteger tu descanso.",
-                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium, lineHeight = 20.sp),
+                text = "• Dólar y Euro BCV: lunes a viernes a la hora configurada en Ajustes (tasas oficiales vigentes).\n• USDT P2P (referencia de mercado): todos los días cada 2 horas dentro de tu ventana activa.\n• Silencio nocturno: no se envían avisos fuera del horario elegido en Ajustes.",
+                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 20.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
@@ -143,18 +144,18 @@ internal fun BackgroundSyncInfoCard(
                         onClick = onTestBcv,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
                     ) {
-                        Text("Probar BCV (8 AM)", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("Probar BCV", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
                     }
 
                     OutlinedButton(
                         onClick = onTestUsdt,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
                     ) {
-                        Text("Probar USDT (2H)", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("Probar USDT", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
                     }
                 }
             }
@@ -164,9 +165,9 @@ internal fun BackgroundSyncInfoCard(
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(16.dp))
+                Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Sincronizar ahora & Reprogramar Alarmas", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("Sincronizar ahora y reprogramar alarmas", style = MaterialTheme.typography.labelLarge)
             }
         }
     }
@@ -223,30 +224,21 @@ internal fun CurrencyNotificationCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Currency Badge
+                    // Currency Badge (semantic theme-aware accent, no raw hex)
+                    val accent = currencyAccentColor(setting.currencyId)
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = when (setting.currencyId) {
-                            "USD_BCV" -> BullishGreen.copy(alpha = 0.15f)
-                            "EUR_BCV" -> Color(0xFF1E88E5).copy(alpha = 0.15f)
-                            "USDT_P2P" -> Color(0xFFF3BA2F).copy(alpha = 0.2f)
-                            else -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-                        },
+                        color = accent.copy(alpha = 0.16f),
                         modifier = Modifier.size(42.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(
                                 text = setting.symbol,
                                 style = MaterialTheme.typography.labelMedium.copy(
-                                    fontWeight = FontWeight.ExtraBold,
+                                    fontWeight = FontWeight.Bold,
                                     fontSize = 11.sp
                                 ),
-                                color = when (setting.currencyId) {
-                                    "USD_BCV" -> BullishGreen
-                                    "EUR_BCV" -> Color(0xFF1E88E5)
-                                    "USDT_P2P" -> Color(0xFFE5A910)
-                                    else -> MaterialTheme.colorScheme.primary
-                                }
+                                color = accent
                             )
                         }
                     }
@@ -254,13 +246,13 @@ internal fun CurrencyNotificationCard(
                     Column {
                         Text(
                             text = setting.currencyName,
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         if (currentRate != null) {
                             Text(
                                 text = "Actual: ${AppFormatters.price(currentRate.priceVes)} VES",
-                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -288,10 +280,13 @@ internal fun CurrencyNotificationCard(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
 
+                    val bullish = bullishColor()
+                    val bearish = bearishColor()
+
                     // Selection of Rise (Alzas) & Fall (Bajas)
                     Text(
                         text = "Recibir avisos cuando:",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
@@ -305,23 +300,22 @@ internal fun CurrencyNotificationCard(
                             onClick = onToggleRise,
                             label = {
                                 Text(
-                                    text = "📈 Al subir precio",
-                                    fontSize = 12.sp,
-                                    fontWeight = if (setting.notifyOnRise) FontWeight.ExtraBold else FontWeight.Bold
+                                    text = "Al subir",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (setting.notifyOnRise) FontWeight.Bold else FontWeight.Medium
                                 )
                             },
-                            leadingIcon = if (setting.notifyOnRise) {
-                                {
-                                    Icon(
-                                        imageVector = Icons.Default.Check,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                }
-                            } else null,
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = if (setting.notifyOnRise) Icons.Default.Check else Icons.Default.ArrowUpward,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = BullishGreen.copy(alpha = 0.2f),
-                                selectedLabelColor = BullishGreen
+                                selectedContainerColor = bullish.copy(alpha = 0.18f),
+                                selectedLabelColor = bullish,
+                                selectedLeadingIconColor = bullish
                             ),
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.weight(1f)
@@ -333,86 +327,81 @@ internal fun CurrencyNotificationCard(
                             onClick = onToggleFall,
                             label = {
                                 Text(
-                                    text = "📉 Al bajar precio",
-                                    fontSize = 12.sp,
-                                    fontWeight = if (setting.notifyOnFall) FontWeight.ExtraBold else FontWeight.Bold
+                                    text = "Al bajar",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (setting.notifyOnFall) FontWeight.Bold else FontWeight.Medium
                                 )
                             },
-                            leadingIcon = if (setting.notifyOnFall) {
-                                {
-                                    Icon(
-                                        imageVector = Icons.Default.Check,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                }
-                            } else null,
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = if (setting.notifyOnFall) Icons.Default.Check else Icons.Default.ArrowDownward,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = BearishRed.copy(alpha = 0.2f),
-                                selectedLabelColor = BearishRed
+                                selectedContainerColor = bearish.copy(alpha = 0.18f),
+                                selectedLabelColor = bearish,
+                                selectedLeadingIconColor = bearish
                             ),
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.weight(1f)
                         )
                     }
 
-                    // Variance Sensitivity threshold
-                    Row(
+                    // Variance Sensitivity threshold (Material 3 FilterChips with 48dp touch targets)
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = "Sensibilidad mínima:",
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            text = "Sensibilidad mínima",
+                            style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf(0.1 to "0.1%", 0.5 to "0.5%", 1.0 to "1.0%").forEach { (value, label) ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(0.1 to "0,1%", 0.5 to "0,5%", 1.0 to "1,0%").forEach { (value, label) ->
                                 val isSelected = setting.minPercentThreshold == value
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .clickable { onSelectThreshold(value) }
-                                ) {
-                                    Text(
-                                        text = label,
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
-                                        color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                    )
-                                }
+                                FilterChip(
+                                    selected = isSelected,
+                                    onClick = { onSelectThreshold(value) },
+                                    label = {
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.labelMedium.copy(
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                fontFeatureSettings = "tnum"
+                                            )
+                                        )
+                                    },
+                                    shape = RoundedCornerShape(10.dp)
+                                )
                             }
                         }
                     }
 
-                    // Test Notification Button
+                    // Test Notification Button (full M3 48dp touch target)
                     Button(
                         onClick = onSendTest,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant,
                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                         ),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(36.dp)
                             .testTag("btn_test_notification_${setting.currencyId}")
                     ) {
                         Icon(
-                            imageVector = Icons.Default.VolumeUp,
+                            imageVector = Icons.Default.Notifications,
                             contentDescription = null,
-                            modifier = Modifier.size(14.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "🔔 Enviar notificación de prueba (${setting.symbol})",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold
+                            text = "Enviar notificación de prueba (${setting.symbol})",
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                         )
                     }
                 }

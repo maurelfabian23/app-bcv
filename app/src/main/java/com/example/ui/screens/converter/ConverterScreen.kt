@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -117,6 +118,7 @@ fun ConverterContent(
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
+            .imePadding()
             .testTag("offline_converter_screen"),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -143,7 +145,7 @@ fun ConverterContent(
                         .padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    SectionLabel("ENTREGAS")
+                    SectionLabel("Entregas")
                     CurrencyChipRow(
                         options = currencyOptions,
                         selectedId = sourceCurrency.id,
@@ -194,7 +196,7 @@ fun ConverterContent(
                         }
                     }
 
-                    SectionLabel("RECIBES")
+                    SectionLabel("Recibes")
                     CurrencyChipRow(
                         options = currencyOptions,
                         selectedId = targetCurrency.id,
@@ -219,10 +221,10 @@ fun ConverterContent(
                     .padding(top = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                SectionLabel("COMPARATIVA SIMULTÁNEA")
+                SectionLabel("Comparativa simultánea")
                 Text(
                     text = "Toca una moneda para usarla como destino.",
-                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
